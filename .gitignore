@@ -51,3 +51,5 @@ celerybeat-schedule
 
 # Claude Code local configuration (proxy endpoints, tokens, machine settings)
 .claude/
+
+claude
