@@ -1,5 +1,7 @@
 # Hospitality Management Platform
 
+[![CI](https://github.com/EmekaNkwo/hotel-booking/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/EmekaNkwo/hotel-booking/actions/workflows/ci.yml)
+
 A modular Django backend paired with an Angular staff-facing PMS (property management system) frontend — reservations, bookings, room allocation, housekeeping, and guest-notification delivery for a multi-tenant hotel operator.
 
 This is a from-scratch engineering build: the backend was developed through a sequence of scoped milestones (M0–M13), each closing a bounded context with tests before the next began; the frontend followed the same discipline (A0–A7) against the backend's real, frozen HTTP contract. No milestone invented backend fields or endpoints the API didn't already expose, and no frontend milestone modified backend domain logic without an explicitly identified, narrowly-scoped blocker.
