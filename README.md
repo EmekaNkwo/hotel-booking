@@ -45,7 +45,7 @@ An Angular 22 application, built feature-by-feature against the backend's real A
 Angular (signals, standalone components)
    → thin per-feature HTTP/API services
    → Django REST Framework views (thin — no business logic)
-   → application/domain services (apps/*/services.py)
+   → application/domain services (backend/apps/*/services.py)
    → PostgreSQL, with Celery/Redis for async notification delivery
 ```
 
@@ -85,8 +85,9 @@ This is a portfolio/demonstration build, verified through the workflows and test
 
 **Backend**
 ```bash
+docker compose up -d   # Postgres + Redis (run from the repo root)
+cd backend
 cp .env.example .env   # fill in DJANGO_SECRET_KEY / MFA_FERNET_KEY (see comments in the file)
-docker compose up -d   # Postgres + Redis
 uv run python manage.py migrate
 uv run python manage.py runserver 8000
 ```
@@ -100,7 +101,7 @@ npm start               # serves on http://localhost:4200, proxying to the backe
 
 **Tests**
 ```bash
-uv run pytest                          # backend
+cd backend && uv run pytest            # backend
 cd frontend && npx ng test --watch=false   # frontend
 ```
 
@@ -110,3 +111,4 @@ cd frontend && npx ng test --watch=false   # frontend
 - `docs/architecture-philosophy.md` — accumulated architectural decisions and anti-patterns from the backend build
 - `docs/implementation-roadmap.md` — the milestone plan the backend was built against
 - `docs/frontend-architecture.md` — the Angular frontend's structure, state management, and API/auth/tenant conventions
+- `docs/frontend-design-system.md` — the frontend's visual system: tokens, shared components, status mapping
