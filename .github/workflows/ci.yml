@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   backend-unit:
-    name: Backend unit tests (SQLite)
+    name: Backend lint and unit tests (SQLite)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -39,6 +39,8 @@ jobs:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
       - run: uv sync --locked
+      - name: Lint
+        run: uv run ruff check .
       # Two dev-settings tests deliberately read the repo's .env, as a developer's machine would.
       - name: Provide a dev .env from the example
         run: cp .env.example .env
