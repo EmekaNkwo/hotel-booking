@@ -1,104 +1,163 @@
-<div class="detail-page">
+<div class="page">
   @if (store.loading() && !store.current()) {
-    <p>Loading…</p>
+    <app-page-header title="Reservation" backLink="/reservations" backLabel="Back to reservations" />
+    <app-skeleton variant="cards" [rows]="2" label="reservation" />
   } @else if (store.current(); as reservation) {
-    <div class="page-header">
-      <h1>{{ reservation.reservation_ref }}</h1>
-      <span class="status">{{ reservation.status }}</span>
-    </div>
+    <app-page-header
+      [title]="reservation.reservation_ref"
+      [context]="'Created ' + (reservation.created_at | date: 'medium') + ' · ' + reservation.channel"
+      backLink="/reservations"
+      backLabel="Back to reservations"
+    >
+      <app-status-chip titleExtra [status]="reservation.status" size="lg" />
+    </app-page-header>
 
-    <dl class="facts">
-      <dt>Guest</dt>
-      <dd>{{ reservation.guest_profile_id ?? '—' }}</dd>
-      <dt>Property</dt>
-      <dd>{{ reservation.property_id }}</dd>
-      <dt>Channel</dt>
-      <dd>{{ reservation.channel }}</dd>
-      <dt>Hold expiry</dt>
-      <dd>{{ reservation.hold_expiry_at ?? '—' }}</dd>
-      <dt>Created</dt>
-      <dd>{{ reservation.created_at }}</dd>
-    </dl>
+    <div class="detail-layout">
+      <div class="stack">
+        <section class="card" aria-labelledby="lifecycle-heading">
+          <div class="card-header"><h2 id="lifecycle-heading">Lifecycle</h2></div>
+          <div class="card-body">
+            <app-lifecycle-steps
+              [steps]="lifecycle"
+              [current]="reservation.status"
+              ariaLabel="Reservation lifecycle"
+            />
+          </div>
+        </section>
 
-    <h2>Lines</h2>
-    <table mat-table [dataSource]="reservation.lines" class="lines-table">
-      <ng-container matColumnDef="room_type_id">
-        <th mat-header-cell *matHeaderCellDef>Room type</th>
-        <td mat-cell *matCellDef="let line">{{ line.room_type_id }}</td>
-      </ng-container>
-      <ng-container matColumnDef="arrival_date">
-        <th mat-header-cell *matHeaderCellDef>Arrival</th>
-        <td mat-cell *matCellDef="let line">{{ line.arrival_date }}</td>
-      </ng-container>
-      <ng-container matColumnDef="departure_date">
-        <th mat-header-cell *matHeaderCellDef>Departure</th>
-        <td mat-cell *matCellDef="let line">{{ line.departure_date }}</td>
-      </ng-container>
-      <ng-container matColumnDef="quantity">
-        <th mat-header-cell *matHeaderCellDef>Qty</th>
-        <td mat-cell *matCellDef="let line">{{ line.quantity }}</td>
-      </ng-container>
-      <ng-container matColumnDef="total">
-        <th mat-header-cell *matHeaderCellDef>Total</th>
-        <td mat-cell *matCellDef="let line">
-          {{ line.price_snapshot.total_minor_units / 100 | number: '1.2-2' }}
-          {{ line.price_snapshot.currency }}
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
-    </table>
+        <section class="card" aria-labelledby="lines-heading">
+          <div class="card-header">
+            <h2 id="lines-heading">Stay lines</h2>
+            <span class="text-secondary tabular">{{ reservation.lines.length }} {{ reservation.lines.length === 1 ? 'line' : 'lines' }}</span>
+          </div>
+          <div class="table-card table-card--flush" tabindex="0" role="region" aria-label="Stay lines table">
+            <table mat-table [dataSource]="reservation.lines" class="lines-table">
+              <ng-container matColumnDef="room_type_id">
+                <th mat-header-cell *matHeaderCellDef>Room type</th>
+                <td mat-cell *matCellDef="let line" class="tabular">#{{ line.room_type_id }}</td>
+              </ng-container>
+              <ng-container matColumnDef="arrival_date">
+                <th mat-header-cell *matHeaderCellDef>Arrival</th>
+                <td mat-cell *matCellDef="let line">{{ line.arrival_date }}</td>
+              </ng-container>
+              <ng-container matColumnDef="departure_date">
+                <th mat-header-cell *matHeaderCellDef>Departure</th>
+                <td mat-cell *matCellDef="let line">{{ line.departure_date }}</td>
+              </ng-container>
+              <ng-container matColumnDef="quantity">
+                <th mat-header-cell *matHeaderCellDef>Qty</th>
+                <td mat-cell *matCellDef="let line">{{ line.quantity }}</td>
+              </ng-container>
+              <ng-container matColumnDef="total">
+                <th mat-header-cell *matHeaderCellDef class="num">Total</th>
+                <td mat-cell *matCellDef="let line" class="num strong">
+                  {{ line.price_snapshot.total_minor_units | money: line.price_snapshot.currency }}
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+            </table>
+          </div>
+        </section>
 
-    <h2>Policy</h2>
-    <pre class="snapshot">{{ reservation.policy_snapshot | json }}</pre>
-
-    @if (store.error(); as error) {
-      <div class="action-error" role="alert">
-        <p>{{ error.message }}</p>
-        <button mat-button type="button" (click)="refresh()">Refresh</button>
+        <section class="card" aria-labelledby="policy-heading">
+          <div class="card-header">
+            <h2 id="policy-heading">Policy snapshot</h2>
+            <span class="text-muted">Captured with the reservation</span>
+          </div>
+          <div class="card-body">
+            @if (policyFacts(reservation).length > 0) {
+              <dl class="facts">
+                @for (fact of policyFacts(reservation); track fact.key) {
+                  <dt>{{ fact.key }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                }
+              </dl>
+            }
+            @if (policyNested(reservation)) {
+              <details class="raw">
+                <summary>Full snapshot (as returned by the backend)</summary>
+                <pre class="snapshot">{{ reservation.policy_snapshot | json }}</pre>
+              </details>
+            }
+            @if (policyFacts(reservation).length === 0 && !policyNested(reservation)) {
+              <p class="text-secondary none">No policy recorded on this reservation.</p>
+            }
+          </div>
+        </section>
       </div>
-    }
 
-    @if (bookingStore.error(); as bookingError) {
-      <div class="action-error" role="alert">
-        <p>{{ bookingError.message }}</p>
-      </div>
-    }
+      <aside class="stack">
+        <section class="card summary" aria-labelledby="summary-heading">
+          <div class="card-header"><h2 id="summary-heading">Summary</h2></div>
+          <div class="card-body">
+            <dl class="facts facts--compact">
+              <dt>Status</dt>
+              <dd><app-status-chip [status]="reservation.status" /></dd>
+              <dt>Hold expiry</dt>
+              <dd>{{ reservation.hold_expiry_at ? (reservation.hold_expiry_at | date: 'medium') : '—' }}</dd>
+              <dt>Guest</dt>
+              <dd>
+                @if (reservation.guest_profile_id) {
+                  <a [routerLink]="['/guests', reservation.guest_profile_id]">Guest #{{ reservation.guest_profile_id }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+              <dt>Property</dt>
+              <dd>#{{ reservation.property_id }}</dd>
+              <dt>Channel</dt>
+              <dd>{{ reservation.channel }}</dd>
+            </dl>
+          </div>
 
-    <div class="actions">
-      <button
-        mat-flat-button
-        color="primary"
-        type="button"
-        [disabled]="actionsDisabled() || reservation.status !== 'held'"
-        (click)="requestPayment()"
-      >
-        Request payment
-      </button>
-      <button
-        mat-flat-button
-        color="primary"
-        type="button"
-        [disabled]="confirmDisabled()"
-        (click)="confirmBooking()"
-      >
-        Confirm booking
-      </button>
-      <button
-        mat-stroked-button
-        color="warn"
-        type="button"
-        [disabled]="actionsDisabled()"
-        (click)="cancel()"
-      >
-        Cancel
-      </button>
+          <div class="card-body actions-panel">
+            @if (store.error(); as error) {
+              <app-action-error [error]="error" (reload)="refresh()" />
+            }
+
+            @if (bookingStore.error(); as bookingError) {
+              <app-action-error [error]="bookingError" (reload)="refresh()" />
+            }
+
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="actionsDisabled() || reservation.status !== 'held'"
+              (click)="requestPayment()"
+            >
+              Request payment
+            </button>
+            <button
+              mat-flat-button
+              type="button"
+              [disabled]="confirmDisabled()"
+              (click)="confirmBooking()"
+            >
+              Confirm booking
+            </button>
+            <button
+              mat-stroked-button
+              class="danger"
+              type="button"
+              [disabled]="actionsDisabled()"
+              (click)="cancel()"
+            >
+              Cancel
+            </button>
+
+            @if (reservation.status === 'awaiting_payment') {
+              <app-alert
+                tone="info"
+                message="Payment pending — payment processing is not yet implemented."
+              />
+            }
+          </div>
+        </section>
+      </aside>
     </div>
-
-    @if (reservation.status === 'awaiting_payment') {
-      <p class="payment-pending">Payment pending — payment processing is not yet implemented.</p>
-    }
   } @else if (store.error(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-page-header title="Reservation" backLink="/reservations" backLabel="Back to reservations" />
+    <app-alert [message]="error.message" />
   }
 </div>

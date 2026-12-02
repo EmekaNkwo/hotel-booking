@@ -1,65 +1,89 @@
 <div class="guest-search">
-  <form [formGroup]="searchForm" (ngSubmit)="search()" class="search-row">
-    <mat-form-field appearance="outline" class="search-field">
-      <mat-label>Search guests (email or phone)</mat-label>
-      <input matInput formControlName="q" placeholder="jane@example.com" />
-    </mat-form-field>
-    <button mat-stroked-button type="submit" [disabled]="searchDisabled()">Search</button>
-  </form>
-
-  @if (store.loading()) {
-    <mat-progress-spinner diameter="24" mode="indeterminate" />
-  }
-
   @if (store.error(); as error) {
-    <p class="guest-error" role="alert">{{ error.message }}</p>
+    <app-alert [message]="error.message" />
   }
 
   @if (store.selectedGuest(); as selected) {
     <div class="selected-guest">
-      <mat-icon>check_circle</mat-icon>
-      <span>
-        Selected: {{ selected.name?.display_name || selected.primary_email || selected.primary_phone }}
+      <span class="avatar-initials" aria-hidden="true">{{ initialsOf(selected) }}</span>
+      <span class="selected-text" aria-live="polite">
+        <span class="selected-label">
+          <mat-icon fontIcon="check_circle" aria-hidden="true" />
+          Selected guest
+        </span>
+        <span class="selected-name">
+          {{ selected.name?.display_name || selected.primary_email || selected.primary_phone }}
+        </span>
       </span>
-      <button mat-button type="button" (click)="store.clearSelection()">Change</button>
+      <button mat-stroked-button type="button" (click)="store.clearSelection()">Change</button>
     </div>
   } @else {
-    @if (store.searchResults().length > 0) {
-      <mat-nav-list class="results-list" dense>
-        @for (guest of store.searchResults(); track guest.id) {
-          <button mat-list-item type="button" (click)="select(guest)">
-            <span matListItemTitle>{{ guest.name?.display_name || 'Unnamed guest' }}</span>
-            <span matListItemLine>{{ guest.primary_email || guest.primary_phone || '—' }}</span>
-          </button>
-        }
-      </mat-nav-list>
+    <form [formGroup]="searchForm" (ngSubmit)="search()" aria-label="Find a guest">
+      <app-search-bar>
+        <app-search-segment icon="person_search">
+          <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+            <mat-label>Search guests (email or phone)</mat-label>
+            <input matInput formControlName="q" placeholder="jane@example.com" />
+          </mat-form-field>
+        </app-search-segment>
+        <button searchSubmit mat-flat-button type="submit" [disabled]="searchDisabled()">
+          <mat-icon fontIcon="search" aria-hidden="true" />
+          Search
+        </button>
+      </app-search-bar>
+    </form>
+
+    @if (store.loading()) {
+      <app-skeleton variant="table" [rows]="2" label="guests" />
     }
 
-    <button mat-button type="button" (click)="toggleCreateForm()">
-      {{ showCreateForm() ? 'Cancel' : 'New guest' }}
-    </button>
+    @if (store.searchResults().length > 0) {
+      <ul class="results-list" aria-label="Matching guests">
+        @for (guest of store.searchResults(); track guest.id) {
+          <li>
+            <button type="button" class="result" (click)="select(guest)">
+              <span class="avatar-initials" aria-hidden="true">{{ initialsOf(guest) }}</span>
+              <span class="result-text">
+                <span class="result-name">{{ guest.name?.display_name || 'Unnamed guest' }}</span>
+                <span class="result-meta">{{ guest.primary_email || guest.primary_phone || '—' }}</span>
+              </span>
+              <span class="result-action">Select</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="create-toggle">
+      <span class="text-secondary">Not on file?</span>
+      <button mat-button type="button" (click)="toggleCreateForm()" [attr.aria-expanded]="showCreateForm()">
+        <mat-icon [fontIcon]="showCreateForm() ? 'close' : 'person_add'" aria-hidden="true" />
+        {{ showCreateForm() ? 'Cancel' : 'New guest' }}
+      </button>
+    </div>
 
     @if (showCreateForm()) {
-      <form [formGroup]="createForm" (ngSubmit)="createGuest()" class="create-form">
-        <mat-form-field appearance="outline">
-          <mat-label>Email</mat-label>
-          <input matInput type="email" formControlName="email" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Phone</mat-label>
-          <input matInput formControlName="phone" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Given name</mat-label>
-          <input matInput formControlName="given_name" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Family name</mat-label>
-          <input matInput formControlName="family_name" />
-        </mat-form-field>
-        <button mat-flat-button color="primary" type="submit" [disabled]="createDisabled()">
-          Create guest
-        </button>
+      <form [formGroup]="createForm" (ngSubmit)="createGuest()" class="create-form" aria-label="New guest">
+        <p class="create-hint">Enter an email or phone. An existing guest with the same identity is reused.</p>
+        <div class="create-grid">
+          <mat-form-field appearance="outline">
+            <mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Phone</mat-label>
+            <input matInput formControlName="phone" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Given name</mat-label>
+            <input matInput formControlName="given_name" />
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>Family name</mat-label>
+            <input matInput formControlName="family_name" />
+          </mat-form-field>
+        </div>
+        <button mat-flat-button type="submit" [disabled]="createDisabled()">Create guest</button>
       </form>
     }
   }

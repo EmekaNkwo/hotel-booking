@@ -16,7 +16,9 @@ src/app/
     tenant/       # TenantService (tenant list + selection)
   shared/         # reusable, feature-agnostic building blocks
     models/       # ApiError + shared domain-adjacent types (User, Tenant, Membership)
-    ui/           # EmptyState, LoadingIndicator, ToastService
+    ui/           # design-system components: PageHeader, StatusChip (+ status mapping), IconWell,
+                  # SearchBar, FilterPanel, Pagination, Skeleton, EmptyState, Alert/ActionError,
+                  # LifecycleSteps, BrandMark, money pipe, LoadingIndicator, ToastService
     utils/        # generateIdempotencyKey()
   features/<domain>/
     models/       # TypeScript interfaces matching each backend serializer exactly
@@ -60,9 +62,11 @@ Four HTTP interceptors, applied to every request whose URL starts with the confi
 | `withCredentialsInterceptor` | attaches `withCredentials: true` so session/CSRF cookies travel cross-origin |
 | `csrfInterceptor` | echoes the `csrftoken` cookie back as `X-CSRFToken` on unsafe methods |
 | `tenantInterceptor` | attaches `X-Tenant-Id` from `TenantService.selectedTenantId()` |
-| `errorInterceptor` | normalizes every failure into `ApiError`, redirects to `/login` on a genuine session-expiry 401, toasts infrastructure-level failures (0/5xx/429) |
+| `errorInterceptor` | normalizes every failure into `ApiError`, redirects to `/login` on a genuine session-expiry 401 (passing `sessionExpired` navigation state so the login screen can say why), toasts infrastructure-level failures (0/5xx/429) |
 
 Business errors (400/403/404/409) are deliberately left for the calling component/Store to render — the interceptor never replaces a useful backend message with a generic one.
+
+`ToastService` loads `MatSnackBar` lazily on the first toast: because the root `errorInterceptor` injects it, a static import placed the snack-bar and CDK overlay stack in the initial bundle.
 
 ## Authentication
 
@@ -91,3 +95,7 @@ A single normalized shape, `ApiError { status, message, raw }` (`shared/models/a
 - **Unit/component (Vitest, via `@angular/build:unit-test`)**: every Store and every page component has a spec covering its success path, loading state, empty state, and error state; mutation specs assert the *absence* of optimistic/local state changes on failure. 247 specs across 37 files as of the final hardening pass.
 - **Routing**: `app.routes.spec.ts` exercises guard behavior (unauthenticated redirect, authenticated `/login` redirect, unknown-path fallback) and confirms every route in the tree resolves.
 - **Real-browser (Playwright, used transiently per milestone — not a committed dependency)**: every milestone's UI was verified against the live Django backend with real seeded data, never mocked. The final hardening pass added one committed-in-spirit (run, then removed as scratch tooling) critical end-to-end journey — availability search through reservation, booking, allocation, checkout, housekeeping, inspection, dashboard, and notifications — and a negative-path run covering session expiry, concurrent 409s on booking confirmation/allocation/housekeeping, and tenant-switch isolation.
+
+## Visual design system
+
+Tokens, theming, shared UI components, the status → colour/icon/label mapping, and responsive/accessibility rules are documented in `frontend-design-system.md`. New screens use those components rather than restyling Material ad hoc.

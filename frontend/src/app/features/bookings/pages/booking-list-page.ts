@@ -1,11 +1,17 @@
-import { CurrencyPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatTableModule } from '@angular/material/table';
+import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 
 import { BookingStore } from '../store/booking.store';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { Alert } from '../../../shared/ui/alert/alert';
+import { MoneyPipe } from '../../../shared/ui/money/money.pipe';
+import { PageHeader } from '../../../shared/ui/page-header/page-header';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { StatusChip } from '../../../shared/ui/status/status-chip';
 
 /** `/bookings` — a dense operational list using the real
  * `GET /api/bookings/` (apps/bookings/api, A0). No client-side filtering
@@ -13,7 +19,19 @@ import { Pagination } from '../../../shared/ui/pagination/pagination';
  * pagination is server-driven via `store.nextPage()`/`previousPage()` (R1.1). */
 @Component({
   selector: 'app-booking-list-page',
-  imports: [RouterLink, CurrencyPipe, MatTableModule, EmptyState, Pagination],
+  imports: [
+    RouterLink,
+    MatTableModule,
+    EmptyState,
+    Pagination,
+    MatIconModule,
+    Alert,
+    MoneyPipe,
+    PageHeader,
+    Skeleton,
+    StatusChip,
+    MatButtonModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './booking-list-page.html',
   styleUrl: './booking-list-page.scss',

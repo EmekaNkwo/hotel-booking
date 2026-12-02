@@ -1,88 +1,122 @@
-<div class="detail-page">
+<div class="page">
   @if (store.detailLoading() && !store.current()) {
-    <p>Loading…</p>
+    <app-page-header title="Task" backLink="/housekeeping" backLabel="Back to housekeeping" />
+    <app-skeleton variant="cards" [rows]="1" label="task" />
   } @else if (store.current(); as task) {
-    <div class="page-header">
-      <h1>Task {{ task.id }}</h1>
-      <app-housekeeping-status-badge [status]="task.status" />
+    <app-page-header
+      [title]="'Task ' + task.id"
+      [context]="'Business date ' + task.business_date"
+      backLink="/housekeeping"
+      backLabel="Back to housekeeping"
+    >
+      <app-housekeeping-status-badge titleExtra [status]="task.status" size="lg" />
+    </app-page-header>
+
+    <div class="detail-layout">
+      <section class="card" aria-labelledby="task-heading">
+        <div class="card-header"><h2 id="task-heading">Task details</h2></div>
+        <div class="card-body task-overview">
+          <div class="room-hero">
+            <span class="room-hero-label">Room ID</span>
+            <span class="room-hero-id tabular">{{ task.room_id }}</span>
+          </div>
+          <dl class="facts">
+            <dt>Room ID</dt>
+            <dd>{{ task.room_id }}</dd>
+            <dt>Booking line</dt>
+            <dd>{{ task.booking_line_id }}</dd>
+            <dt>Kind</dt>
+            <dd>{{ task.task_kind }}</dd>
+            <dt>Business date</dt>
+            <dd>{{ task.business_date }}</dd>
+            <dt>Assignee</dt>
+            <dd>{{ task.assignee_id ?? 'Unassigned' }}</dd>
+            <dt>Created</dt>
+            <dd>{{ task.created_at | date: 'medium' }}</dd>
+          </dl>
+        </div>
+      </section>
+
+      <aside class="card" aria-labelledby="actions-heading">
+        <div class="card-header"><h2 id="actions-heading">Actions</h2></div>
+        <div class="card-body task-actions">
+          @if (store.actionErrorFor(task.id); as error) {
+            <app-action-error [error]="error" (reload)="refresh()" />
+          }
+
+          @if (task.status === 'planned' || task.status === 'assigned') {
+            <button
+              mat-flat-button
+              class="big-action"
+              type="button"
+              [disabled]="actionLoading()"
+              (click)="startCleaning()"
+            >
+              @if (actionLoading()) {
+                <mat-progress-spinner diameter="20" mode="indeterminate" aria-label="Working" />
+              } @else {
+                <mat-icon fontIcon="play_arrow" aria-hidden="true" />
+              }
+              Start cleaning
+            </button>
+          }
+          @if (task.status === 'in_progress') {
+            <button
+              mat-flat-button
+              class="big-action"
+              type="button"
+              [disabled]="actionLoading()"
+              (click)="completeCleaning()"
+            >
+              @if (actionLoading()) {
+                <mat-progress-spinner diameter="20" mode="indeterminate" aria-label="Working" />
+              } @else {
+                <mat-icon fontIcon="task_alt" aria-hidden="true" />
+              }
+              Complete cleaning
+            </button>
+          }
+          @if (task.status === 'quality_check') {
+            <button
+              mat-flat-button
+              class="big-action"
+              type="button"
+              [disabled]="actionLoading()"
+              (click)="inspect('pass')"
+            >
+              @if (actionLoading()) {
+                <mat-progress-spinner diameter="20" mode="indeterminate" aria-label="Working" />
+              } @else {
+                <mat-icon fontIcon="verified" aria-hidden="true" />
+              }
+              Pass inspection
+            </button>
+            <button
+              mat-stroked-button
+              class="big-action danger"
+              type="button"
+              [disabled]="actionLoading()"
+              (click)="inspect('fail')"
+            >
+              <mat-icon fontIcon="report" aria-hidden="true" />
+              Fail inspection
+            </button>
+          }
+
+          @if (task.status === 'verified') {
+            <app-alert tone="success" message="Verified — the room has returned to vacant clean." />
+          }
+          @if (task.status === 'defect') {
+            <app-alert
+              tone="warning"
+              message="Failed inspection — the room has gone back to cleaning for another pass."
+            />
+          }
+        </div>
+      </aside>
     </div>
-
-    <dl class="facts">
-      <dt>Room</dt>
-      <dd>{{ task.room_id }}</dd>
-      <dt>Booking line</dt>
-      <dd>{{ task.booking_line_id }}</dd>
-      <dt>Kind</dt>
-      <dd>{{ task.task_kind }}</dd>
-      <dt>Business date</dt>
-      <dd>{{ task.business_date }}</dd>
-      <dt>Assignee</dt>
-      <dd>{{ task.assignee_id ?? 'Unassigned' }}</dd>
-      <dt>Created</dt>
-      <dd>{{ task.created_at }}</dd>
-    </dl>
-
-    @if (store.actionErrorFor(task.id); as error) {
-      <div class="action-error" role="alert">
-        <p>{{ error.message }}</p>
-        <button mat-button type="button" (click)="refresh()">Refresh</button>
-      </div>
-    }
-
-    <div class="actions">
-      @if (task.status === 'planned' || task.status === 'assigned') {
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          [disabled]="actionLoading()"
-          (click)="startCleaning()"
-        >
-          Start cleaning
-        </button>
-      }
-      @if (task.status === 'in_progress') {
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          [disabled]="actionLoading()"
-          (click)="completeCleaning()"
-        >
-          Complete cleaning
-        </button>
-      }
-      @if (task.status === 'quality_check') {
-        <button
-          mat-flat-button
-          color="primary"
-          type="button"
-          [disabled]="actionLoading()"
-          (click)="inspect('pass')"
-        >
-          Pass inspection
-        </button>
-        <button
-          mat-stroked-button
-          color="warn"
-          type="button"
-          [disabled]="actionLoading()"
-          (click)="inspect('fail')"
-        >
-          Fail inspection
-        </button>
-      }
-    </div>
-
-    @if (task.status === 'verified') {
-      <p class="info-note">Verified — the room has returned to vacant clean.</p>
-    }
-    @if (task.status === 'defect') {
-      <p class="info-note">
-        Failed inspection — the room has gone back to cleaning for another pass.
-      </p>
-    }
   } @else if (store.detailError(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-page-header title="Task" backLink="/housekeeping" backLabel="Back to housekeeping" />
+    <app-alert [message]="error.message" />
   }
 </div>

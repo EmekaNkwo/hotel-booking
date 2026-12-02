@@ -1,0 +1,133 @@
+// Material component token overrides — the supported M3 override API
+// instead of `::ng-deep` selectors. Applied once at :root so every
+// component instance shares the same shape/density language.
+@use '@angular/material' as mat;
+
+:root {
+  @include mat.button-overrides(
+    (
+      filled-container-shape: var(--app-radius-sm),
+      outlined-container-shape: var(--app-radius-sm),
+      text-container-shape: var(--app-radius-sm),
+      tonal-container-shape: var(--app-radius-sm),
+      protected-container-shape: var(--app-radius-sm),
+      filled-container-height: 40px,
+      outlined-container-height: 40px,
+      text-container-height: 40px,
+      tonal-container-height: 40px,
+      filled-label-text-weight: 600,
+      outlined-label-text-weight: 600,
+      text-label-text-weight: 600,
+      tonal-label-text-weight: 600,
+      outlined-outline-color: var(--app-border-strong),
+      outlined-label-text-color: var(--app-text),
+      filled-horizontal-padding: 20px,
+      outlined-horizontal-padding: 18px,
+    )
+  );
+
+  @include mat.icon-button-overrides(
+    (
+      icon-color: var(--app-text-secondary),
+    )
+  );
+
+  @include mat.form-field-overrides(
+    (
+      outlined-container-shape: var(--app-radius-sm),
+      outlined-outline-color: var(--app-border-strong),
+      outlined-hover-outline-color: var(--app-text-muted),
+      outlined-focus-outline-color: var(--app-primary),
+      outlined-label-text-color: var(--app-text-secondary),
+      outlined-input-text-color: var(--app-text),
+    )
+  );
+
+  @include mat.select-overrides(
+    (
+      panel-background-color: var(--app-surface),
+    )
+  );
+
+  @include mat.card-overrides(
+    (
+      outlined-container-shape: var(--app-radius-md),
+      outlined-outline-color: var(--app-border),
+      outlined-container-color: var(--app-surface),
+      elevated-container-shape: var(--app-radius-md),
+      elevated-container-color: var(--app-surface),
+      title-text-weight: 600,
+    )
+  );
+
+  @include mat.table-overrides(
+    (
+      background-color: var(--app-surface),
+      header-headline-color: var(--app-text-secondary),
+      header-headline-weight: 600,
+      header-headline-size: 12px,
+      header-headline-tracking: 0.02em,
+      header-container-height: 44px,
+      row-item-container-height: 52px,
+      row-item-outline-color: var(--app-border),
+      row-item-label-text-color: var(--app-text),
+    )
+  );
+
+
+  @include mat.menu-overrides(
+    (
+      container-shape: var(--app-radius-md),
+      container-color: var(--app-surface),
+      container-elevation-shadow: var(--app-shadow-lg),
+      item-label-text-color: var(--app-text),
+      item-icon-color: var(--app-text-secondary),
+    )
+  );
+
+
+  @include mat.snack-bar-overrides(
+    (
+      container-shape: var(--app-radius-sm),
+      container-color: #0f172a,
+      supporting-text-color: #ffffff,
+      button-color: #b7c4ff,
+    )
+  );
+
+  @include mat.list-overrides(
+    (
+      active-indicator-color: var(--app-primary-tint),
+      active-indicator-shape: var(--app-radius-sm),
+      list-item-container-shape: var(--app-radius-sm),
+      list-item-label-text-color: var(--app-text-secondary),
+      list-item-leading-icon-color: var(--app-text-muted),
+      list-item-hover-label-text-color: var(--app-text),
+      list-item-one-line-container-height: 44px,
+    )
+  );
+
+  @include mat.sidenav-overrides(
+    (
+      container-shape: 0,
+      container-background-color: var(--app-surface),
+      content-background-color: var(--app-canvas),
+      container-divider-color: var(--app-border),
+    )
+  );
+
+  @include mat.progress-bar-overrides(
+    (
+      active-indicator-color: var(--app-primary),
+      track-color: var(--app-primary-tint-strong),
+    )
+  );
+
+  @include mat.datepicker-overrides(
+    (
+      calendar-container-shape: var(--app-radius-md),
+      calendar-container-background-color: var(--app-surface),
+    )
+  );
+
+}

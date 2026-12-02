@@ -1,37 +1,98 @@
 .login-page {
   min-height: 100%;
+  display: grid;
+  place-items: center;
+  padding: var(--app-space-6) var(--app-space-4);
+  box-sizing: border-box;
+  // A quiet, original backdrop: two soft brand-tinted glows on the canvas.
+  background:
+    radial-gradient(circle at 15% 10%, rgb(29 78 216 / 9%), transparent 42%),
+    radial-gradient(circle at 90% 90%, rgb(29 78 216 / 7%), transparent 40%),
+    var(--app-canvas);
+}
+
+.login-shell {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-6);
+}
+
+.login-brand {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
-  background-color: var(--mat-sys-surface-container-lowest);
+  gap: 12px;
 }
 
 .login-card {
-  width: 100%;
-  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-5);
+  padding: var(--app-space-8);
+  background: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-md);
+  box-shadow: var(--app-shadow-lg);
+
+  @media (max-width: 479px) {
+    padding: var(--app-space-6) var(--app-space-5);
+  }
+}
+
+.login-heading {
+  h1 {
+    font: var(--mat-sys-headline-small);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    margin: var(--app-space-1) 0 0;
+    color: var(--app-text-secondary);
+  }
 }
 
 form {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: var(--app-space-1);
 }
 
 mat-form-field {
   width: 100%;
 }
 
-.submit-button {
-  margin-top: 0.5rem;
-  height: 40px;
+mat-icon[matIconPrefix] {
+  color: var(--app-text-muted);
+  margin: 0 4px 0 12px;
 }
 
-.login-error {
-  background-color: var(--mat-sys-error-container);
-  color: var(--mat-sys-on-error-container);
-  border-radius: 4px;
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 1rem;
-  font: var(--mat-sys-body-medium);
+.code-input {
+  letter-spacing: 0.4em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.submit-button {
+  margin-top: var(--app-space-2);
+  height: 48px;
+  width: 100%;
+}
+
+.login-footnote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--app-text-muted);
+  font: var(--mat-sys-body-small);
+
+  mat-icon {
+    font-size: 16px;
+    width: 16px;
+    height: 16px;
+  }
 }

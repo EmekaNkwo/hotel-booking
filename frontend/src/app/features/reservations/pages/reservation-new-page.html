@@ -1,36 +1,74 @@
-<div class="new-reservation-page">
-  <h1>New reservation</h1>
+<div class="page">
+  <app-page-header
+    title="New reservation"
+    context="Identify the guest, then create a held reservation for the selected stay."
+    backLink="/availability"
+    backLabel="Back to availability"
+  />
 
   @if (selection(); as sel) {
-    <div class="stay-summary">
-      <span>{{ sel.start }} → {{ sel.end }}</span>
-      <span>Qty {{ sel.quantity }}</span>
-      <span>{{ sel.adults }} adult(s), {{ sel.children }} child(ren)</span>
+    <div class="detail-layout">
+      <section class="card" aria-labelledby="guest-heading">
+        <div class="card-header">
+          <h2 id="guest-heading">Guest</h2>
+          <span class="step-tag">Step 1 of 2</span>
+        </div>
+        <div class="card-body">
+          <app-guest-search (guestSelected)="onGuestSelected($event)" />
+        </div>
+      </section>
+
+      <aside class="card" aria-labelledby="stay-heading">
+        <div class="card-header">
+          <h2 id="stay-heading">Selected stay</h2>
+          <span class="step-tag">Step 2 of 2</span>
+        </div>
+        <div class="card-body">
+          <dl class="facts facts--compact stay-summary">
+            <dt>Dates</dt>
+            <dd>{{ sel.start }} → {{ sel.end }}</dd>
+            <dt>Rooms</dt>
+            <dd>Qty {{ sel.quantity }}</dd>
+            <dt>Guests</dt>
+            <dd>{{ sel.adults }} adult(s), {{ sel.children }} child(ren)</dd>
+            <dt>Guest</dt>
+            <dd>
+              @if (selectedGuest(); as guest) {
+                {{ guest.name?.display_name || guest.primary_email || guest.primary_phone }}
+              } @else {
+                <span class="text-muted">Not selected yet</span>
+              }
+            </dd>
+          </dl>
+        </div>
+        <div class="card-body actions-panel">
+          @if (store.error(); as error) {
+            <app-alert [message]="error.message" />
+          }
+          <button
+            mat-flat-button
+            type="button"
+            [disabled]="!selectedGuest() || store.loading()"
+            (click)="submit()"
+          >
+            @if (store.loading()) {
+              <mat-progress-spinner diameter="18" mode="indeterminate" aria-hidden="true" />
+            }
+            Create reservation
+          </button>
+        </div>
+      </aside>
     </div>
-
-    <section>
-      <h2>Guest</h2>
-      <app-guest-search (guestSelected)="onGuestSelected($event)" />
-    </section>
-
-    @if (store.error(); as error) {
-      <p class="form-error" role="alert">{{ error.message }}</p>
-    }
-
-    <button
-      mat-flat-button
-      color="primary"
-      type="button"
-      [disabled]="!selectedGuest() || store.loading()"
-      (click)="submit()"
-    >
-      Create reservation
-    </button>
   } @else {
-    <p>
-      No stay selected. Start from
-      <a routerLink="/availability">Availability search</a>
-      and choose an available result.
-    </p>
+    <app-empty-state
+      icon="event_busy"
+      title="No stay selected"
+      description="Start from Availability search and choose an available result."
+    >
+      <a mat-flat-button routerLink="/availability">
+        <mat-icon fontIcon="travel_explore" aria-hidden="true" />
+        Availability search
+      </a>
+    </app-empty-state>
   }
 </div>

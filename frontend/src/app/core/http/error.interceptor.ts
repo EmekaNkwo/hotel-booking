@@ -51,7 +51,9 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
           toast.info('Your session has expired. Please log in again.');
         }
         if (!router.url.startsWith('/login')) {
-          void router.navigate(['/login']);
+          // Navigation state (not a query param) so the redirect target is
+          // still exactly `/login`; the login screen reads it to explain why.
+          void router.navigate(['/login'], { state: { sessionExpired: wasAuthenticated } });
         }
       } else if (error.status === 0 || error.status >= 500 || error.status === 429) {
         toast.error(apiError.message);

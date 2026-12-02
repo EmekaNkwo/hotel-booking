@@ -1,69 +1,84 @@
-<div class="housekeeping-page">
-  <h1>Housekeeping</h1>
+<div class="page">
+  <app-page-header
+    title="Housekeeping"
+    context="Departure cleaning queue. Open a task to start, complete or inspect it."
+  />
 
-  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="filter-form">
-    <mat-form-field appearance="outline">
-      <mat-label>Status</mat-label>
-      <mat-select formControlName="status">
-        <mat-option [value]="null">All</mat-option>
-        @for (status of taskStatuses; track status) {
-          <mat-option [value]="status">{{ status }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="queue-toolbar card" aria-label="Task filters">
+    <div class="status-filter" role="group" aria-label="Filter by status">
+      <button
+        type="button"
+        class="status-option"
+        [class.selected]="!filterValue().status"
+        [attr.aria-pressed]="!filterValue().status"
+        (click)="filterByStatus(null)"
+      >
+        All
+      </button>
+      @for (status of taskStatuses; track status) {
+        <button
+          type="button"
+          class="status-option"
+          [class.selected]="filterValue().status === status"
+          [attr.aria-pressed]="filterValue().status === status"
+          (click)="filterByStatus(status)"
+        >
+          <mat-icon [fontIcon]="iconOf(status)" aria-hidden="true" />
+          {{ labelOf(status) }}
+        </button>
+      }
+    </div>
 
-    <mat-form-field appearance="outline" class="narrow">
-      <mat-label>Room ID</mat-label>
-      <input matInput type="number" formControlName="room_id" />
-    </mat-form-field>
-
-    <button mat-flat-button color="primary" type="submit">Apply</button>
-    @if (hasActiveFilters()) {
-      <button mat-button type="button" (click)="clearFilters()">Clear</button>
-    }
+    <div class="room-filter">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="room-field">
+        <mat-label>Room ID</mat-label>
+        <input matInput type="number" formControlName="room_id" />
+      </mat-form-field>
+      <button mat-flat-button type="submit">Apply</button>
+      @if (hasActiveFilters()) {
+        <button mat-button type="button" (click)="clearFilters()">Clear all</button>
+      }
+    </div>
   </form>
 
   @if (store.listError(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-alert [message]="error.message" />
   }
 
   @if (store.listLoading()) {
-    <p>Loading…</p>
+    <app-skeleton variant="tiles" [rows]="6" label="housekeeping tasks" />
   } @else if (store.tasks().length === 0) {
-    <app-empty-state title="No housekeeping tasks found" description="Check out a room to create one." />
+    <app-empty-state
+      icon="cleaning_services"
+      title="No housekeeping tasks found"
+      description="Check out a room to create one."
+    />
   } @else {
-    <table mat-table [dataSource]="store.tasks()" class="tasks-table">
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef>Task</th>
-        <td mat-cell *matCellDef="let t">{{ t.id }}</td>
-      </ng-container>
-      <ng-container matColumnDef="room_id">
-        <th mat-header-cell *matHeaderCellDef>Room</th>
-        <td mat-cell *matCellDef="let t">{{ t.room_id }}</td>
-      </ng-container>
-      <ng-container matColumnDef="task_kind">
-        <th mat-header-cell *matHeaderCellDef>Kind</th>
-        <td mat-cell *matCellDef="let t">{{ t.task_kind }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let t">
-          <app-housekeeping-status-badge [status]="t.status" />
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="business_date">
-        <th mat-header-cell *matHeaderCellDef>Business date</th>
-        <td mat-cell *matCellDef="let t">{{ t.business_date }}</td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let t">
-          <a mat-button [routerLink]="['/housekeeping', t.id]">View</a>
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
-    </table>
+    <p class="results-count tabular">
+      <strong>{{ store.count() }}</strong> {{ store.count() === 1 ? 'task' : 'tasks' }}
+    </p>
+    <ul class="task-grid" aria-label="Housekeeping tasks">
+      @for (t of store.tasks(); track t.id) {
+        <li>
+          <a class="task-card" [routerLink]="['/housekeeping', t.id]">
+            <span class="task-top">
+              <app-icon-well [icon]="iconOf(t.status)" [tone]="toneOf(t.status)" size="lg" />
+              <span class="task-room">
+                <span class="task-room-label">Room ID</span>
+                <span class="task-room-id tabular">{{ t.room_id }}</span>
+              </span>
+            </span>
+            <app-housekeeping-status-badge [status]="t.status" />
+            <span class="task-meta">
+              <span><mat-icon fontIcon="label" aria-hidden="true" />{{ labelOf(t.task_kind) }}</span>
+              <span class="tabular"><mat-icon fontIcon="calendar_today" aria-hidden="true" />{{ t.business_date }}</span>
+              <span class="tabular"><mat-icon fontIcon="tag" aria-hidden="true" />Task {{ t.id }}</span>
+            </span>
+            <span class="task-open">Open task <mat-icon fontIcon="arrow_forward" aria-hidden="true" /></span>
+          </a>
+        </li>
+      }
+    </ul>
     <app-pagination
       [count]="store.count()"
       [page]="store.currentPage()"

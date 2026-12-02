@@ -43,7 +43,8 @@ describe('HousekeepingDetailPage', () => {
     fixture.detectChanges();
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('101');
-    expect(text).toContain('planned');
+    // Backend value verbatim on the chip's `data-status` (label: "Planned").
+    expect(fixture.nativeElement.querySelector('app-status-chip').getAttribute('data-status')).toBe('planned');
     expect(fixture.nativeElement.querySelector('app-housekeeping-status-badge')).toBeTruthy();
   });
 

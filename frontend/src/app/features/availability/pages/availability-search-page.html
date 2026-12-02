@@ -1,70 +1,135 @@
-<div class="availability-page">
-  <h1>Availability</h1>
+<div class="page">
+  <app-page-header
+    title="Availability"
+    context="Check sellable inventory and live pricing for a stay, then start a reservation."
+  />
 
-  <form [formGroup]="form" (ngSubmit)="search()" class="search-form">
-    <mat-form-field appearance="outline">
-      <mat-label>Property</mat-label>
-      <mat-select formControlName="property_id">
-        @for (property of store.properties(); track property.id) {
-          <mat-option [value]="property.id">{{ property.name }}</mat-option>
+  <form [formGroup]="form" (ngSubmit)="search()" aria-label="Availability search">
+    <app-search-bar>
+      <app-search-segment icon="apartment">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Property</mat-label>
+          <mat-select #firstField formControlName="property_id" placeholder="Choose property">
+            @for (property of store.properties(); track property.id) {
+              <mat-option [value]="property.id">{{ property.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </app-search-segment>
+
+      <app-search-segment icon="bed">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Room type</mat-label>
+          <mat-select formControlName="room_type_id" placeholder="Choose room type">
+            @for (roomType of store.roomTypes(); track roomType.id) {
+              <mat-option [value]="roomType.id">{{ roomType.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </app-search-segment>
+
+      <app-search-segment icon="calendar_today">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Check-in</mat-label>
+          <input
+            matInput
+            [matDatepicker]="checkInPicker"
+            formControlName="start"
+            placeholder="Add date"
+          />
+          <mat-datepicker-toggle matSuffix [for]="checkInPicker" />
+          <mat-datepicker #checkInPicker />
+        </mat-form-field>
+      </app-search-segment>
+
+      <app-search-segment icon="event">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Check-out</mat-label>
+          <input
+            matInput
+            [matDatepicker]="checkOutPicker"
+            formControlName="end"
+            placeholder="Add date"
+            [attr.aria-describedby]="dateRangeInvalid() ? 'date-range-error' : null"
+          />
+          <mat-datepicker-toggle matSuffix [for]="checkOutPicker" />
+          <mat-datepicker #checkOutPicker />
+        </mat-form-field>
+      </app-search-segment>
+
+      <app-search-segment icon="meeting_room" [narrow]="true">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Rooms</mat-label>
+          <input matInput type="number" min="1" formControlName="quantity" />
+        </mat-form-field>
+      </app-search-segment>
+
+      <app-search-segment icon="group" [pair]="true">
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Adults</mat-label>
+          <input matInput type="number" min="1" formControlName="adults" />
+        </mat-form-field>
+        <mat-form-field appearance="fill" floatLabel="always" subscriptSizing="dynamic">
+          <mat-label>Children</mat-label>
+          <input matInput type="number" min="0" formControlName="children" />
+        </mat-form-field>
+      </app-search-segment>
+
+      <button searchSubmit mat-flat-button type="submit" [disabled]="searchDisabled()">
+        @if (store.loading()) {
+          <mat-progress-spinner diameter="18" mode="indeterminate" aria-hidden="true" />
+        } @else {
+          <mat-icon fontIcon="search" aria-hidden="true" />
         }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Room type</mat-label>
-      <mat-select formControlName="room_type_id">
-        @for (roomType of store.roomTypes(); track roomType.id) {
-          <mat-option [value]="roomType.id">{{ roomType.name }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Check-in</mat-label>
-      <input matInput [matDatepicker]="checkInPicker" formControlName="start" />
-      <mat-datepicker-toggle matSuffix [for]="checkInPicker" />
-      <mat-datepicker #checkInPicker />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline">
-      <mat-label>Check-out</mat-label>
-      <input matInput [matDatepicker]="checkOutPicker" formControlName="end" />
-      <mat-datepicker-toggle matSuffix [for]="checkOutPicker" />
-      <mat-datepicker #checkOutPicker />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="narrow">
-      <mat-label>Quantity</mat-label>
-      <input matInput type="number" min="1" formControlName="quantity" />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="narrow">
-      <mat-label>Adults</mat-label>
-      <input matInput type="number" min="1" formControlName="adults" />
-    </mat-form-field>
-
-    <mat-form-field appearance="outline" class="narrow">
-      <mat-label>Children</mat-label>
-      <input matInput type="number" min="0" formControlName="children" />
-    </mat-form-field>
-
-    <button mat-flat-button color="primary" type="submit" [disabled]="searchDisabled()">
-      Search
-    </button>
+        Search availability
+      </button>
+    </app-search-bar>
   </form>
 
   @if (dateRangeInvalid()) {
-    <p class="form-error">Check-out must be after check-in.</p>
+    <app-alert id="date-range-error" tone="warning" message="Check-out must be after check-in." />
   }
 
   @if (store.error(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-alert [message]="error.message" />
   }
 
-  @if (store.loading()) {
-    <p>Searching…</p>
-  } @else if (store.result(); as result) {
-    <app-availability-results-table [result]="result" (reserve)="startReservation()" />
-  }
+  <div aria-live="polite">
+    @if (store.loading()) {
+      <p class="visually-hidden">Searching…</p>
+      <app-skeleton variant="cards" [rows]="1" label="availability" />
+    } @else if (store.result(); as result) {
+      <section class="results" aria-labelledby="results-heading">
+        <div class="results-header">
+          <div>
+            <h2 id="results-heading">
+              {{ result.sellable ? 'Available' : 'Not available' }}
+              <span class="text-secondary">· {{ roomTypeFor(result)?.name ?? 'Room type ' + result.room_type_id }}</span>
+            </h2>
+            <p class="results-context tabular">
+              {{ result.start }} → {{ result.end }} · {{ result.quantity }}
+              {{ result.quantity === 1 ? 'room' : 'rooms' }} · {{ lastSearchGuests() }}
+            </p>
+          </div>
+          <button mat-button type="button" (click)="modifySearch()">
+            <mat-icon fontIcon="edit" aria-hidden="true" />
+            Modify search
+          </button>
+        </div>
+
+        <app-availability-results-table
+          [result]="result"
+          [roomType]="roomTypeFor(result)"
+          [property]="propertyFor(result)"
+          (reserve)="startReservation()"
+        />
+      </section>
+    } @else {
+      <app-empty-state
+        icon="travel_explore"
+        title="Search to see availability"
+        description="Choose a property, room type and stay dates. Results show remaining units per night and the backend's own price breakdown."
+      />
+    }
+  </div>
 </div>

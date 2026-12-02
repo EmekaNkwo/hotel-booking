@@ -1,53 +1,79 @@
+<a class="skip-link" href="#main-content" (click)="skipToMain($event, main)">Skip to main content</a>
+
 <div class="shell">
-  <mat-toolbar class="topbar" color="primary">
-    <button
-      mat-icon-button
-      class="menu-toggle"
-      type="button"
-      (click)="sidenav.toggle()"
-      aria-label="Toggle navigation"
-    >
-      <mat-icon>menu</mat-icon>
-    </button>
-
-    <span class="brand">Hospitality Management Platform</span>
-    <span class="spacer"></span>
-
-    @if (tenants().length > 0) {
-      <mat-select
-        class="tenant-select"
-        [value]="selectedTenantId()"
-        (selectionChange)="onSelectTenant($event.value)"
-        [attr.aria-label]="'Select tenant'"
-        panelClass="tenant-select-panel"
+  <header class="topbar">
+    @if (isHandset()) {
+      <button
+        mat-icon-button
+        class="menu-toggle"
+        type="button"
+        (click)="sidenav.toggle()"
+        aria-label="Toggle navigation"
       >
-        @for (tenant of tenants(); track tenant.tenant_id) {
-          <mat-option [value]="tenant.tenant_id">
-            {{ tenant.name }}
-            @if (tenant.role_names.length > 0) {
-              <span class="tenant-role"> · {{ tenant.role_names.join(', ') }}</span>
-            }
-          </mat-option>
-        }
-      </mat-select>
+        <mat-icon fontIcon="menu" />
+      </button>
     }
 
+    <a class="brand" routerLink="/dashboard" aria-label="Lodgeline — go to dashboard">
+      <app-brand-mark />
+    </a>
+
+    @if (tenants().length > 0) {
+      <div class="tenant-switcher">
+        <mat-icon class="tenant-icon" fontIcon="apartment" aria-hidden="true" />
+        <div class="tenant-field">
+          <span class="tenant-label" id="tenant-label">Organization</span>
+          <mat-select
+            class="tenant-select"
+            [value]="selectedTenantId()"
+            (selectionChange)="onSelectTenant($event.value)"
+            aria-labelledby="tenant-label"
+            placeholder="Select organization"
+            panelClass="tenant-select-panel"
+            panelWidth=""
+          >
+            <mat-select-trigger>{{ selectedTenant()?.name }}</mat-select-trigger>
+            @for (tenant of tenants(); track tenant.tenant_id) {
+              <mat-option [value]="tenant.tenant_id">
+                {{ tenant.name }}
+                @if (tenant.role_names.length > 0) {
+                  <span class="tenant-role"> · {{ tenant.role_names.join(', ') }}</span>
+                }
+              </mat-option>
+            }
+          </mat-select>
+        </div>
+      </div>
+    }
+
+    <span class="spacer"></span>
+
     @if (currentUser(); as user) {
-      <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Account menu">
-        <mat-icon>account_circle</mat-icon>
+      <button
+        type="button"
+        class="user-pill"
+        [matMenuTriggerFor]="userMenu"
+        aria-label="Account menu"
+      >
+        <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+        <span class="user-email-inline">{{ user.email }}</span>
+        <mat-icon fontIcon="expand_more" aria-hidden="true" />
       </button>
-      <mat-menu #userMenu="matMenu">
-        <div class="user-email" mat-menu-item disabled>{{ user.email }}</div>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <div class="menu-identity" mat-menu-item disabled>
+          <span class="menu-identity-label">Signed in as</span>
+          <span class="user-email">{{ user.email }}</span>
+        </div>
         <mat-divider></mat-divider>
         <button mat-menu-item (click)="logout()">
-          <mat-icon>logout</mat-icon>
-          <span>Log out</span>
+          <mat-icon fontIcon="logout" />
+          <span>Sign out</span>
         </button>
       </mat-menu>
     }
-  </mat-toolbar>
+  </header>
 
-  <app-loading-indicator [loading]="loading()" />
+  <app-loading-indicator [loading]="loading() || switchingTenant() !== null" />
 
   <mat-sidenav-container class="body">
     <mat-sidenav
@@ -56,30 +82,54 @@
       [mode]="isHandset() ? 'over' : 'side'"
       [opened]="!isHandset()"
     >
-      <mat-nav-list>
-        @for (item of navItems; track item.path) {
-          <a
-            mat-list-item
-            [routerLink]="item.path"
-            routerLinkActive="active-link"
-            [routerLinkActiveOptions]="{ exact: false }"
-          >
-            <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
-            <span matListItemTitle>{{ item.label }}</span>
-          </a>
-        }
-      </mat-nav-list>
+      <nav aria-label="Primary">
+        <mat-nav-list class="nav">
+          @for (item of navItems; track item.path) {
+            <a
+              mat-list-item
+              [routerLink]="item.path"
+              routerLinkActive="active-link"
+              #rla="routerLinkActive"
+              [activated]="rla.isActive"
+              [attr.aria-current]="rla.isActive ? 'page' : null"
+              [routerLinkActiveOptions]="{ exact: false }"
+              (click)="isHandset() && sidenav.close()"
+            >
+              <mat-icon
+                matListItemIcon
+                [fontIcon]="item.icon"
+                [class.icon-filled]="rla.isActive"
+                aria-hidden="true"
+              />
+              <span matListItemTitle>{{ item.label }}</span>
+            </a>
+          }
+        </mat-nav-list>
+      </nav>
     </mat-sidenav>
 
     <mat-sidenav-content class="content">
-      @if (needsTenantSelection()) {
-        <div class="tenant-gate">
-          <h2>Select a tenant to continue</h2>
-          <p>You belong to more than one organization. Choose one above to proceed.</p>
-        </div>
-      } @else {
-        <router-outlet />
-      }
+      <main id="main-content" tabindex="-1" #main>
+        @if (switchingTenant(); as name) {
+          <div class="center-panel tenant-switching" role="status">
+            <mat-progress-spinner diameter="28" mode="indeterminate" aria-hidden="true" />
+            <p>Switching to <strong>{{ name }}</strong>…</p>
+          </div>
+        } @else if (needsTenantSelection()) {
+          <div class="center-panel tenant-gate">
+            <span class="center-panel-well" aria-hidden="true">
+              <mat-icon fontIcon="apartment" />
+            </span>
+            <h1>Select an organization to continue</h1>
+            <p>
+              You belong to more than one organization. Choose one from the
+              <strong>Organization</strong> menu in the top bar to proceed.
+            </p>
+          </div>
+        } @else {
+          <router-outlet />
+        }
+      </main>
     </mat-sidenav-content>
   </mat-sidenav-container>
 </div>

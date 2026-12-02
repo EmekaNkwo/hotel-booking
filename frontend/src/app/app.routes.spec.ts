@@ -38,13 +38,14 @@ describe('app.routes', () => {
     vi.spyOn(TestBed.inject(DashboardStore), 'loadAll').mockResolvedValue();
   });
 
+  // Cold-imports lazy route chunks; see availability.routes.spec.ts.
   it('an unauthenticated user is redirected from a protected route to /login', async () => {
     const harness = await RouterTestingHarness.create();
 
     await harness.navigateByUrl('/dashboard');
 
     expect(router.url).toBe('/login');
-  });
+  }, 15_000);
 
   it('/login renders for an unauthenticated user', async () => {
     const harness = await RouterTestingHarness.create();

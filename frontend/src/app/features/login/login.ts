@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -11,22 +10,36 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { AuthService } from '../../core/auth/auth.service';
 import { TenantService } from '../../core/tenant/tenant.service';
+import { Alert } from '../../shared/ui/alert/alert';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 
 /** The login screen. Two steps only because the backend genuinely has two
  * steps for MFA-required roles (`tenant_owner`) — confirmed from
  * `LoginView`/`MfaLoginView` in `apps/accounts/api/views.py`. No MFA UI is
  * invented beyond submitting the single TOTP code the backend's contract
  * calls for. */
+/** Reads the interceptor's one-shot navigation flag, then clears it so a
+ * later reload or Back/Forward to /login doesn't show the notice again. */
+function consumeSessionExpiredFlag(): boolean {
+  const state = globalThis.history?.state as { sessionExpired?: boolean } | null;
+  if (!state?.sessionExpired) {
+    return false;
+  }
+  globalThis.history.replaceState({ ...state, sessionExpired: false }, '');
+  return true;
+}
+
 @Component({
   selector: 'app-login',
   imports: [
     ReactiveFormsModule,
     MatButtonModule,
-    MatCardModule,
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    Alert,
+    BrandMark,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './login.html',
@@ -42,6 +55,10 @@ export class Login {
   protected readonly error = this.authService.error;
   protected readonly mfaPending = this.authService.mfaPending;
   protected readonly hidePassword = signal(true);
+
+  /** Set by `errorInterceptor` (navigation state) when an authenticated
+   * session got a 401 — explains why the user is back on this screen. */
+  protected readonly sessionExpired = signal<boolean>(consumeSessionExpiredFlag());
 
   protected readonly credentialsForm = this.fb.nonNullable.group({
     email: ['', [Validators.required, Validators.email]],

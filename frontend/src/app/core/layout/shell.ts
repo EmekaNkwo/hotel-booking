@@ -1,5 +1,5 @@
 import { BreakpointObserver, Breakpoints } from '@angular/cdk/layout';
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,6 +7,7 @@ import { MatDividerModule } from '@angular/material/divider';
 import { MatIconModule } from '@angular/material/icon';
 import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -14,6 +15,7 @@ import { map } from 'rxjs';
 
 import { AuthService } from '../auth/auth.service';
 import { TenantService } from '../tenant/tenant.service';
+import { BrandMark } from '../../shared/ui/brand-mark/brand-mark';
 import { LoadingIndicator } from '../../shared/ui/loading-indicator/loading-indicator';
 import { NAV_ITEMS } from './nav-items';
 
@@ -31,9 +33,11 @@ import { NAV_ITEMS } from './nav-items';
     MatIconModule,
     MatListModule,
     MatMenuModule,
+    MatProgressSpinnerModule,
     MatSelectModule,
     MatSidenavModule,
     MatToolbarModule,
+    BrandMark,
     LoadingIndicator,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +58,14 @@ export class Shell {
   protected readonly needsTenantSelection = this.tenantService.needsSelection;
   protected readonly loading = this.tenantService.loading;
 
+  /** The tenant name being switched to, shown while the page reloads so
+   * the switch is visibly acknowledged (nothing of the old tenant's data
+   * stays on screen in the meantime). */
+  protected readonly switchingTenant = signal<string | null>(null);
+
+  /** Avatar initial from the signed-in email — presentation only. */
+  protected readonly initial = computed(() => this.currentUser()?.email.charAt(0) ?? '?');
+
   protected readonly isHandset = toSignal(
     this.breakpointObserver
       .observe([Breakpoints.Handset, Breakpoints.TabletPortrait])
@@ -70,8 +82,17 @@ export class Shell {
    * inline) purely so tests can stub it without touching jsdom's
    * non-configurable `Location`. */
   onSelectTenant(tenantId: number): void {
+    const target = this.tenants().find((t) => t.tenant_id === tenantId);
+    this.switchingTenant.set(target?.name ?? 'organization');
     this.tenantService.selectTenant(tenantId);
     this.reloadPage();
+  }
+
+  /** With `<base href="/">` a bare `#fragment` link resolves to `/#…` and
+   * would trigger a full navigation, so the skip link moves focus itself. */
+  protected skipToMain(event: Event, main: HTMLElement): void {
+    event.preventDefault();
+    main.focus();
   }
 
   protected reloadPage(): void {

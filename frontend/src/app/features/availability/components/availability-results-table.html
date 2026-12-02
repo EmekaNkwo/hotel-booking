@@ -1,46 +1,84 @@
-<div class="result-panel">
-  <div class="result-header">
-    <span class="status" [class.available]="result().sellable" [class.unavailable]="!result().sellable">
-      {{ result().sellable ? 'Available' : 'Unavailable' }}
-    </span>
-    <span class="range">{{ result().start }} → {{ result().end }} · qty {{ result().quantity }}</span>
+<article class="result-card" [class.is-unavailable]="!result().sellable">
+  <div class="media" aria-hidden="true">
+    <span class="initials">{{ initials() }}</span>
+    <mat-icon fontIcon="king_bed" />
+  </div>
+
+  <div class="details">
+    <h3 class="title">{{ roomType()?.name ?? 'Room type ' + result().room_type_id }}</h3>
+    <p class="meta">
+      @if (property(); as p) {
+        <span><mat-icon fontIcon="apartment" aria-hidden="true" />{{ p.name }}</span>
+      }
+      <span class="tabular">
+        <mat-icon fontIcon="date_range" aria-hidden="true" />{{ result().start }} → {{ result().end }}
+        · {{ nightRows().length }} {{ nightRows().length === 1 ? 'night' : 'nights' }}
+      </span>
+      <span class="tabular">
+        <mat-icon fontIcon="meeting_room" aria-hidden="true" />{{ result().quantity }}
+        {{ result().quantity === 1 ? 'room' : 'rooms' }}
+      </span>
+      @if (roomType(); as rt) {
+        <span class="tabular"><mat-icon fontIcon="group" aria-hidden="true" />Up to {{ rt.max_occupancy }} guests</span>
+      }
+    </p>
+
+    @if (attributeEntries().length > 0) {
+      <ul class="attributes" aria-label="Room type attributes">
+        @for (attr of attributeEntries(); track attr.key) {
+          <li>{{ attr.key }}: {{ attr.value }}</li>
+        }
+      </ul>
+    }
+
+    <p class="availability" [class.positive]="result().sellable" [class.negative]="!result().sellable">
+      <mat-icon [fontIcon]="result().sellable ? 'check_circle' : 'block'" aria-hidden="true" />
+      {{ result().sellable ? 'Available' : 'Unavailable' }} for the requested quantity
+    </p>
+
+    <div class="nights" role="list" aria-label="Remaining units per night">
+      @for (row of nightRows(); track row.night) {
+        <span class="night tabular" role="listitem" [class.zero-remaining]="row.remaining <= 0">
+          <span class="night-date">{{ row.night }}</span>
+          <span class="night-left">{{ row.remaining }} left</span>
+        </span>
+      }
+    </div>
+
+    @if (result().price; as price) {
+      <details class="breakdown">
+        <summary>Nightly rates</summary>
+        <table class="rate-table">
+          <thead>
+            <tr><th scope="col">Night</th><th scope="col">Rate</th></tr>
+          </thead>
+          <tbody>
+            @for (row of price.nightly; track row.night) {
+              <tr>
+                <td class="tabular">{{ row.night }}</td>
+                <td class="tabular">{{ row.total_minor_units | money: row.currency }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
+  </div>
+
+  <div class="aside">
+    @if (result().price; as price) {
+      <span class="price-label">Total for stay</span>
+      <span class="price tabular">{{ price.total_minor_units | money: price.currency }}</span>
+      <span class="price-sub tabular">{{ price.nightly.length }} {{ price.nightly.length === 1 ? "night" : "nights" }} · {{ price.currency }}</span>
+    } @else if (result().price_error) {
+      <span class="price-label">Pricing</span>
+      <p class="price-error">Pricing unavailable: {{ result().price_error }}</p>
+    }
     @if (result().sellable) {
-      <button mat-flat-button color="primary" type="button" (click)="reserve.emit()">
+      <button mat-flat-button type="button" class="reserve" (click)="reserve.emit()">
+        <mat-icon fontIcon="arrow_forward" aria-hidden="true" />
         Start reservation
       </button>
     }
   </div>
-
-  <table mat-table [dataSource]="nightRows()" class="night-table">
-    <ng-container matColumnDef="night">
-      <th mat-header-cell *matHeaderCellDef>Night</th>
-      <td mat-cell *matCellDef="let row">{{ row.night }}</td>
-    </ng-container>
-    <ng-container matColumnDef="remaining">
-      <th mat-header-cell *matHeaderCellDef>Remaining units</th>
-      <td mat-cell *matCellDef="let row" [class.zero-remaining]="row.remaining <= 0">
-        {{ row.remaining }}
-      </td>
-    </ng-container>
-    <tr mat-header-row *matHeaderRowDef="nightColumns"></tr>
-    <tr mat-row *matRowDef="let row; columns: nightColumns"></tr>
-  </table>
-
-  @if (result().price; as price) {
-    <table mat-table [dataSource]="price.nightly" class="price-table">
-      <ng-container matColumnDef="night">
-        <th mat-header-cell *matHeaderCellDef>Night</th>
-        <td mat-cell *matCellDef="let row">{{ row.night }}</td>
-      </ng-container>
-      <ng-container matColumnDef="price">
-        <th mat-header-cell *matHeaderCellDef>Rate</th>
-        <td mat-cell *matCellDef="let row">{{ formatMoney(row.total_minor_units, row.currency) }}</td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="['night', 'price']"></tr>
-      <tr mat-row *matRowDef="let row; columns: ['night', 'price']"></tr>
-    </table>
-    <p class="total">Total: {{ formatMoney(price.total_minor_units, price.currency) }}</p>
-  } @else if (result().price_error) {
-    <p class="price-error">Pricing unavailable: {{ result().price_error }}</p>
-  }
-</div>
+</article>

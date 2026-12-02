@@ -1,71 +1,143 @@
-<div class="notifications-page">
-  <h1>Notifications</h1>
+<div class="page">
+  <app-page-header
+    title="Notifications"
+    context="Read-only delivery log. Jobs are created and delivered automatically by the backend."
+  />
 
-  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="filter-form">
-    <mat-form-field appearance="outline">
-      <mat-label>Status</mat-label>
-      <mat-select formControlName="status">
-        <mat-option [value]="null">All</mat-option>
-        @for (status of jobStatuses; track status) {
-          <mat-option [value]="status">{{ status }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
-
-    <button mat-flat-button color="primary" type="submit">Apply</button>
+  <form [formGroup]="filterForm" (ngSubmit)="applyFilters()" class="log-toolbar card" aria-label="Notification filters">
+    <div class="status-filter" role="group" aria-label="Filter by status">
+      <button
+        type="button"
+        class="status-option"
+        [class.selected]="!filterValue().status"
+        [attr.aria-pressed]="!filterValue().status"
+        (click)="filterByStatus(null)"
+      >
+        All
+      </button>
+      @for (status of jobStatuses; track status) {
+        <button
+          type="button"
+          class="status-option"
+          [class.selected]="filterValue().status === status"
+          [attr.aria-pressed]="filterValue().status === status"
+          (click)="filterByStatus(status)"
+        >
+          <mat-icon [fontIcon]="iconOf(status)" aria-hidden="true" />
+          {{ labelOf(status) }}
+        </button>
+      }
+    </div>
     @if (hasActiveFilters()) {
-      <button mat-button type="button" (click)="clearFilters()">Clear</button>
+      <button mat-button type="button" (click)="clearFilters()">Clear all</button>
     }
   </form>
 
   @if (store.listError(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-alert [message]="error.message" />
   }
 
   @if (store.listLoading()) {
-    <p>Loading…</p>
+    <app-skeleton variant="table" [rows]="6" label="notifications" />
   } @else if (store.jobs().length === 0) {
     <app-empty-state
+      icon="notifications_off"
       title="No notifications found"
       description="Delivery jobs are created automatically from reservation/booking/allocation events."
     />
   } @else {
-    <table mat-table [dataSource]="store.jobs()" class="jobs-table">
-      <ng-container matColumnDef="id">
-        <th mat-header-cell *matHeaderCellDef>Job</th>
-        <td mat-cell *matCellDef="let j">{{ j.id }}</td>
-      </ng-container>
-      <ng-container matColumnDef="notification_type">
-        <th mat-header-cell *matHeaderCellDef>Type</th>
-        <td mat-cell *matCellDef="let j">{{ j.notification_type }}</td>
-      </ng-container>
-      <ng-container matColumnDef="channel">
-        <th mat-header-cell *matHeaderCellDef>Channel</th>
-        <td mat-cell *matCellDef="let j">{{ j.channel }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let j">
-          <app-notification-status-badge [status]="j.status" />
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="retry_count">
-        <th mat-header-cell *matHeaderCellDef>Retries</th>
-        <td mat-cell *matCellDef="let j">{{ j.retry_count }}</td>
-      </ng-container>
-      <ng-container matColumnDef="created_at">
-        <th mat-header-cell *matHeaderCellDef>Created</th>
-        <td mat-cell *matCellDef="let j">{{ j.created_at | date: 'short' }}</td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let j">
-          <a mat-button [routerLink]="['/notifications', j.id]">View</a>
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
-    </table>
+    <div class="table-card only-wide">
+      <table mat-table [dataSource]="store.jobs()" multiTemplateDataRows class="jobs-table">
+        <ng-container matColumnDef="expand">
+          <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Details</span></th>
+          <td mat-cell *matCellDef="let j" class="expand-cell">
+            @if (j.last_error) {
+              <button
+                type="button"
+                class="expand-toggle"
+                [attr.aria-expanded]="isExpanded(j.id)"
+                [attr.aria-controls]="isExpanded(j.id) ? 'job-detail-' + j.id : null"
+                (click)="toggle(j.id)"
+              >
+                <mat-icon [fontIcon]="isExpanded(j.id) ? 'expand_less' : 'expand_more'" aria-hidden="true" />
+                <span class="visually-hidden">Error details for job {{ j.id }}</span>
+              </button>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>Job</th>
+          <td mat-cell *matCellDef="let j">
+            <a class="row-link" [routerLink]="['/notifications', j.id]">{{ j.id }}</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="notification_type">
+          <th mat-header-cell *matHeaderCellDef>Type</th>
+          <td mat-cell *matCellDef="let j" class="mono">{{ j.notification_type }}</td>
+        </ng-container>
+        <ng-container matColumnDef="channel">
+          <th mat-header-cell *matHeaderCellDef>Channel</th>
+          <td mat-cell *matCellDef="let j">
+            <span class="channel"><mat-icon [fontIcon]="channelIcon(j.channel)" aria-hidden="true" />{{ j.channel }}</span>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Status</th>
+          <td mat-cell *matCellDef="let j">
+            <app-notification-status-badge [status]="j.status" />
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="retry_count">
+          <th mat-header-cell *matHeaderCellDef class="num">Retries</th>
+          <td mat-cell *matCellDef="let j" class="num">{{ j.retry_count }}</td>
+        </ng-container>
+        <ng-container matColumnDef="created_at">
+          <th mat-header-cell *matHeaderCellDef>Created</th>
+          <td mat-cell *matCellDef="let j" class="text-secondary">
+            <time [attr.datetime]="j.created_at">{{ j.created_at | date: 'medium' }}</time>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+          <td mat-cell *matCellDef="let j" class="actions-cell">
+            <a mat-button [routerLink]="['/notifications', j.id]">View</a>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="detail">
+          <td mat-cell *matCellDef="let j" [attr.colspan]="columns.length" class="detail-cell">
+            @if (isExpanded(j.id)) {
+              <div class="job-detail" [id]="'job-detail-' + j.id">
+                <span class="job-detail-label">Last error</span>
+                <p class="mono">{{ j.last_error }}</p>
+              </div>
+            }
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns; sticky: true"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns"
+          [class.is-dead-lettered]="row.status === 'dead_lettered'"
+        ></tr>
+        <tr mat-row *matRowDef="let row; columns: ['detail']" class="detail-row" [class.open]="isExpanded(row.id)"></tr>
+      </table>
+    </div>
+
+    <ul class="card-list only-narrow" aria-label="Notification jobs">
+      @for (j of store.jobs(); track j.id) {
+        <li>
+          <a class="card-list-item" [routerLink]="['/notifications', j.id]">
+            <span class="card-list-top">
+              <span class="card-list-title">Job {{ j.id }}</span>
+              <app-notification-status-badge [status]="j.status" />
+            </span>
+            <span class="card-list-meta">{{ j.notification_type }} · {{ j.channel }} · {{ j.retry_count }} retries</span>
+            <span class="card-list-meta">{{ j.created_at | date: 'medium' }}</span>
+          </a>
+        </li>
+      }
+    </ul>
+
     <app-pagination
       [count]="store.count()"
       [page]="store.currentPage()"

@@ -5,11 +5,13 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { GuestStore } from '../store/guest.store';
 import { GuestProfile } from '../models/guest.model';
+import { Alert } from '../../../shared/ui/alert/alert';
+import { SearchBar, SearchSegment } from '../../../shared/ui/search-bar/search-bar';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { guestInitials } from '../models/guest-initials';
 
 /** The minimal guest-identification UX a reservation needs: search by
  * email/phone substring, pick a match, or resolve (find-or-create) a new
@@ -23,8 +25,10 @@ import { GuestProfile } from '../models/guest.model';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
-    MatListModule,
-    MatProgressSpinnerModule,
+    Alert,
+    SearchBar,
+    SearchSegment,
+    Skeleton,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guest-search.html',
@@ -35,6 +39,8 @@ export class GuestSearch {
   protected readonly store = inject(GuestStore);
 
   readonly guestSelected = output<GuestProfile>();
+
+  protected readonly initialsOf = guestInitials;
 
   protected readonly showCreateForm = signal(false);
 

@@ -1,35 +1,80 @@
-.notifications-page {
+.log-toolbar {
   display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-h1 {
-  font: var(--mat-sys-title-large);
-  margin: 0;
-}
-
-.filter-form {
-  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--app-space-3);
   flex-wrap: wrap;
-  align-items: flex-start;
-  column-gap: 0.75rem;
-  row-gap: 1.5rem;
+  padding: var(--app-space-3) var(--app-space-4);
 }
 
-.filter-form mat-form-field {
-  width: 160px;
+.expand-cell {
+  width: 48px;
+  padding-right: 0 !important;
 }
 
-.filter-form button[type='submit'] {
-  height: 56px;
+.expand-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface);
+  color: var(--app-text-secondary);
+  cursor: pointer;
+
+  &[aria-expanded='true'] {
+    background: var(--app-primary-tint);
+    color: var(--app-primary);
+    border-color: var(--app-info-border);
+  }
 }
 
-.jobs-table {
-  width: 100%;
+.channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: capitalize;
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--app-text-muted);
+  }
 }
 
-.form-error {
-  color: var(--mat-sys-error);
-  margin: 0;
+// Dead-lettered rows are marked by a left rule plus the chip's icon and
+// label — never by colour alone, and never with an alarming fill.
+.is-dead-lettered td:first-child {
+  box-shadow: inset 3px 0 0 var(--app-danger);
+}
+
+.detail-row {
+  height: 0 !important;
+
+  &:not(.open) .detail-cell {
+    border-bottom-width: 0;
+    padding: 0;
+  }
+}
+
+.job-detail {
+  margin: 0 0 var(--app-space-3) 48px;
+  padding: var(--app-space-3) var(--app-space-4);
+  border-left: 3px solid var(--app-danger-border);
+  border-radius: 0 var(--app-radius-sm) var(--app-radius-sm) 0;
+  background: var(--app-surface-muted);
+
+  p {
+    margin: 4px 0 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+}
+
+.job-detail-label {
+  font: var(--mat-sys-label-medium);
+  font-weight: 600;
+  color: var(--app-text-secondary);
 }

@@ -1,138 +1,205 @@
-<div class="detail-page">
+<div class="page">
   @if (store.loading() && !store.current()) {
-    <p>Loading…</p>
+    <app-page-header title="Booking" backLink="/bookings" backLabel="Back to bookings" />
+    <app-skeleton variant="cards" [rows]="2" label="booking" />
   } @else if (store.current(); as booking) {
-    <div class="page-header">
-      <h1>{{ booking.booking_ref }}</h1>
-      <span class="status">{{ booking.aggregate_status }}</span>
-    </div>
+    <app-page-header
+      [title]="booking.booking_ref"
+      [context]="booking.arrival_date + ' → ' + booking.departure_date + ' · created ' + (booking.created_at | date: 'medium')"
+      backLink="/bookings"
+      backLabel="Back to bookings"
+    >
+      <app-status-chip titleExtra [status]="booking.aggregate_status" size="lg" />
+    </app-page-header>
 
-    <dl class="facts">
-      <dt>Reservation</dt>
-      <dd>
-        @if (booking.reservation_id) {
-          <a [routerLink]="['/reservations', booking.reservation_id]">{{ booking.reservation_id }}</a>
-        } @else {
-          —
+    <div class="detail-layout">
+      <div class="stack">
+        <section class="card" aria-labelledby="lifecycle-heading">
+          <div class="card-header"><h2 id="lifecycle-heading">Lifecycle</h2></div>
+          <div class="card-body">
+            <app-lifecycle-steps
+              [steps]="lifecycle"
+              [current]="booking.aggregate_status"
+              ariaLabel="Booking lifecycle"
+            />
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="lines-heading">
+          <div class="card-header">
+            <h2 id="lines-heading">Booking lines</h2>
+            <span class="text-secondary">Allocate rooms and check out per line</span>
+          </div>
+          <div class="table-card table-card--flush" tabindex="0" role="region" aria-label="Booking lines table">
+            <table mat-table [dataSource]="booking.lines" class="lines-table">
+              <ng-container matColumnDef="room_type_id">
+                <th mat-header-cell *matHeaderCellDef>Room type</th>
+                <td mat-cell *matCellDef="let line" class="tabular">#{{ line.room_type_id }}</td>
+              </ng-container>
+              <ng-container matColumnDef="arrival_date">
+                <th mat-header-cell *matHeaderCellDef>Arrival</th>
+                <td mat-cell *matCellDef="let line">{{ line.arrival_date }}</td>
+              </ng-container>
+              <ng-container matColumnDef="departure_date">
+                <th mat-header-cell *matHeaderCellDef>Departure</th>
+                <td mat-cell *matCellDef="let line">{{ line.departure_date }}</td>
+              </ng-container>
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>Line status</th>
+                <td mat-cell *matCellDef="let line"><app-status-chip [status]="line.status" /></td>
+              </ng-container>
+              <ng-container matColumnDef="room">
+                <th mat-header-cell *matHeaderCellDef>Room ID</th>
+                <td mat-cell *matCellDef="let line">
+                  <span class="room-cell" [class.unassigned]="line.room_id === null">{{ line.room_id ?? 'Unassigned' }}</span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Actions</span></th>
+                <td mat-cell *matCellDef="let line" class="actions-cell">
+                  @if (isAllocatable(line)) {
+                    <button
+                      mat-flat-button
+                      type="button"
+                      [disabled]="allocationStore.isLoading(line.id)"
+                      (click)="allocate(line)"
+                    >
+                      @if (allocationStore.isLoading(line.id)) {
+                        <mat-progress-spinner diameter="16" mode="indeterminate" aria-label="Allocating" />
+                      } @else {
+                        <mat-icon fontIcon="key" aria-hidden="true" />
+                      }
+                      Allocate
+                    </button>
+                  }
+                  @if (isCheckoutEligible(line)) {
+                    <button
+                      mat-stroked-button
+                      type="button"
+                      [disabled]="housekeepingStore.isCheckoutLoading(line.id)"
+                      (click)="checkout(line)"
+                    >
+                      @if (housekeepingStore.isCheckoutLoading(line.id)) {
+                        <mat-progress-spinner diameter="16" mode="indeterminate" aria-label="Checking out" />
+                      } @else {
+                        <mat-icon fontIcon="logout" aria-hidden="true" />
+                      }
+                      Check out
+                    </button>
+                  }
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
+              <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
+            </table>
+          </div>
+
+          <div class="line-feedback">
+            @for (line of booking.lines; track line.id) {
+              @if (allocationStore.errorFor(line.id); as allocError) {
+                <app-action-error
+                  [error]="allocError"
+                  [context]="'Line ' + line.line_no + ' — allocation failed'"
+                  (reload)="reload()"
+                />
+              }
+              @if (housekeepingStore.checkoutErrorFor(line.id); as checkoutError) {
+                <app-action-error
+                  [error]="checkoutError"
+                  [context]="'Line ' + line.line_no + ' — checkout failed'"
+                  (reload)="reload()"
+                />
+              }
+              @if (createdTaskByLine()[line.id]; as task) {
+                <app-alert tone="success" [message]="'Line ' + line.line_no + ': checked out.'">
+                  <a [routerLink]="['/housekeeping', task.id]">Open housekeeping task {{ task.id }}</a>
+                </app-alert>
+              }
+            }
+          </div>
+        </section>
+
+        @for (line of booking.lines; track line.id) {
+          @if (allocationStore.recordsByLine()[line.id]; as record) {
+            <section class="card allocation-result" [attr.aria-label]="'Allocation for line ' + line.line_no">
+              <div class="card-header">
+                <h3>Allocation for line {{ line.line_no }}</h3>
+                <span class="room-badge tabular">
+                  <mat-icon fontIcon="meeting_room" aria-hidden="true" />
+                  Room ID {{ record.room_id }}
+                </span>
+              </div>
+              <div class="card-body">
+                <dl class="facts facts--compact">
+                  <dt>Reason</dt>
+                  <dd>{{ record.reason }}</dd>
+                  <dt>Override</dt>
+                  <dd>{{ record.override ? (record.override_reason || 'yes') : 'no' }}</dd>
+                  <dt>Allocated at</dt>
+                  <dd>{{ record.created_at | date: 'medium' }}</dd>
+                </dl>
+                <details class="scoring">
+                  <summary>Scoring detail (as returned by the backend)</summary>
+                  <pre class="snapshot">{{ { criteria: record.criteria, scores: record.scores } | json }}</pre>
+                </details>
+              </div>
+            </section>
+          }
         }
-      </dd>
-      <dt>Stay</dt>
-      <dd>{{ booking.arrival_date }} → {{ booking.departure_date }}</dd>
-      <dt>Total</dt>
-      <dd>{{ booking.total_minor_units / 100 }} {{ booking.currency }}</dd>
-      <dt>Created</dt>
-      <dd>{{ booking.created_at }}</dd>
-    </dl>
+      </div>
 
-    <h2>Guest (at confirmation time)</h2>
-    <dl class="facts">
-      <dt>Name</dt>
-      <dd>{{ booking.guest_snapshot.name?.['display_name'] ?? '—' }}</dd>
-      <dt>Email</dt>
-      <dd>{{ booking.guest_snapshot.email ?? '—' }}</dd>
-      <dt>Phone</dt>
-      <dd>{{ booking.guest_snapshot.phone ?? '—' }}</dd>
-    </dl>
-    <p class="snapshot-note">
-      This is a historical snapshot captured when the booking was confirmed — it is never
-      updated from the guest's current profile.
-    </p>
+      <aside class="stack">
+        <section class="card" aria-labelledby="summary-heading">
+          <div class="card-header"><h2 id="summary-heading">Summary</h2></div>
+          <div class="card-body">
+            <p class="total-label">Booking total</p>
+            <p class="total tabular">{{ booking.total_minor_units | money: booking.currency }}</p>
+            <dl class="facts facts--compact">
+              <dt>Status</dt>
+              <dd><app-status-chip [status]="booking.aggregate_status" /></dd>
+              <dt>Reservation</dt>
+              <dd>
+                @if (booking.reservation_id) {
+                  <a [routerLink]="['/reservations', booking.reservation_id]">{{ booking.reservation_id }}</a>
+                } @else {
+                  —
+                }
+              </dd>
+              <dt>Stay</dt>
+              <dd>{{ booking.arrival_date }} → {{ booking.departure_date }}</dd>
+              <dt>Created</dt>
+              <dd>{{ booking.created_at | date: 'medium' }}</dd>
+            </dl>
+          </div>
+        </section>
 
-    <h2>Lines</h2>
-    <table mat-table [dataSource]="booking.lines" class="lines-table">
-      <ng-container matColumnDef="room_type_id">
-        <th mat-header-cell *matHeaderCellDef>Room type</th>
-        <td mat-cell *matCellDef="let line">{{ line.room_type_id }}</td>
-      </ng-container>
-      <ng-container matColumnDef="arrival_date">
-        <th mat-header-cell *matHeaderCellDef>Arrival</th>
-        <td mat-cell *matCellDef="let line">{{ line.arrival_date }}</td>
-      </ng-container>
-      <ng-container matColumnDef="departure_date">
-        <th mat-header-cell *matHeaderCellDef>Departure</th>
-        <td mat-cell *matCellDef="let line">{{ line.departure_date }}</td>
-      </ng-container>
-      <ng-container matColumnDef="status">
-        <th mat-header-cell *matHeaderCellDef>Line status</th>
-        <td mat-cell *matCellDef="let line">{{ line.status }}</td>
-      </ng-container>
-      <ng-container matColumnDef="room">
-        <th mat-header-cell *matHeaderCellDef>Room</th>
-        <td mat-cell *matCellDef="let line">
-          {{ line.room_id ?? 'Unassigned' }}
-        </td>
-      </ng-container>
-      <ng-container matColumnDef="actions">
-        <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let line">
-          @if (isAllocatable(line)) {
-            <button
-              mat-stroked-button
-              type="button"
-              [disabled]="allocationStore.isLoading(line.id)"
-              (click)="allocate(line)"
-            >
-              Allocate
-            </button>
-          }
-          @if (isCheckoutEligible(line)) {
-            <button
-              mat-stroked-button
-              type="button"
-              [disabled]="housekeepingStore.isCheckoutLoading(line.id)"
-              (click)="checkout(line)"
-            >
-              Check out
-            </button>
-          }
-        </td>
-      </ng-container>
-      <tr mat-header-row *matHeaderRowDef="lineColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: lineColumns"></tr>
-    </table>
-
-    @for (line of booking.lines; track line.id) {
-      @if (allocationStore.errorFor(line.id); as allocError) {
-        <div class="action-error" role="alert">
-          Line {{ line.line_no }}: {{ allocError.message }}
-        </div>
-      }
-      @if (housekeepingStore.checkoutErrorFor(line.id); as checkoutError) {
-        <div class="action-error" role="alert">
-          Line {{ line.line_no }}: {{ checkoutError.message }}
-        </div>
-      }
-      @if (createdTaskByLine()[line.id]; as task) {
-        <div class="action-info" role="status">
-          Line {{ line.line_no }}: checked out —
-          <a [routerLink]="['/housekeeping', task.id]">housekeeping task {{ task.id }}</a>
-          created.
-        </div>
-      }
-    }
-
-    @for (line of booking.lines; track line.id) {
-      @if (allocationStore.recordsByLine()[line.id]; as record) {
-        <div class="allocation-result">
-          <h3>Allocation for line {{ line.line_no }}</h3>
-          <dl class="facts">
-            <dt>Room</dt>
-            <dd>{{ record.room_id }}</dd>
-            <dt>Reason</dt>
-            <dd>{{ record.reason }}</dd>
-            <dt>Override</dt>
-            <dd>{{ record.override ? (record.override_reason || 'yes') : 'no' }}</dd>
-            <dt>Allocated at</dt>
-            <dd>{{ record.created_at }}</dd>
-          </dl>
-          <details>
-            <summary>Scoring detail (as returned by the backend)</summary>
-            <pre class="snapshot">{{ { criteria: record.criteria, scores: record.scores } | json }}</pre>
-          </details>
-        </div>
-      }
-    }
+        <section class="card" aria-labelledby="guest-heading">
+          <div class="card-header">
+            <h2 id="guest-heading">Guest (at confirmation time)</h2>
+            <mat-icon class="snapshot-icon" fontIcon="history" aria-hidden="true" />
+          </div>
+          <div class="card-body">
+            <dl class="facts facts--compact">
+              <dt>Name</dt>
+              <dd>{{ booking.guest_snapshot.name?.['display_name'] ?? '—' }}</dd>
+              <dt>Email</dt>
+              <dd>{{ booking.guest_snapshot.email ?? '—' }}</dd>
+              <dt>Phone</dt>
+              <dd>{{ booking.guest_snapshot.phone ?? '—' }}</dd>
+            </dl>
+            <p class="snapshot-note">
+              This is a historical snapshot captured when the booking was confirmed — it is never
+              updated from the guest's current profile.
+            </p>
+            @if (booking.guest_profile_id) {
+              <a class="card-link" [routerLink]="['/guests', booking.guest_profile_id]">View current guest profile</a>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
   } @else if (store.error(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-page-header title="Booking" backLink="/bookings" backLabel="Back to bookings" />
+    <app-alert [message]="error.message" />
   }
 </div>

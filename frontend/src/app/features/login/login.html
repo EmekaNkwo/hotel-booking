@@ -1,21 +1,36 @@
-<div class="login-page">
-  <mat-card class="login-card" appearance="outlined">
-    <mat-card-header>
-      <mat-card-title>Hospitality Management Platform</mat-card-title>
-      <mat-card-subtitle>
-        {{ mfaPending() ? 'Enter your authentication code' : 'Sign in to continue' }}
-      </mat-card-subtitle>
-    </mat-card-header>
+<main class="login-page">
+  <div class="login-shell">
+    <div class="login-brand"><app-brand-mark size="lg" /></div>
 
-    <mat-card-content>
+    <section class="login-card" aria-labelledby="login-title">
+      <div class="login-heading">
+        <h1 id="login-title">{{ mfaPending() ? 'Two-step verification' : 'Sign in' }}</h1>
+        <p>
+          {{
+            mfaPending()
+              ? 'Enter the 6-digit code from your authenticator app.'
+              : 'Use your staff account to access the property console.'
+          }}
+        </p>
+      </div>
+
+      @if (sessionExpired() && !error() && !mfaPending()) {
+        <app-alert
+          tone="info"
+          title="Session expired"
+          message="Your session has ended. Sign in again to continue."
+        />
+      }
+
       @if (error()) {
-        <div class="login-error" role="alert">{{ error()!.message }}</div>
+        <app-alert tone="error" [message]="error()!.message" />
       }
 
       @if (!mfaPending()) {
         <form [formGroup]="credentialsForm" (ngSubmit)="submitCredentials()" novalidate>
           <mat-form-field appearance="outline">
             <mat-label>Email</mat-label>
+            <mat-icon matIconPrefix fontIcon="mail" aria-hidden="true" />
             <input
               matInput
               type="email"
@@ -33,6 +48,7 @@
 
           <mat-form-field appearance="outline">
             <mat-label>Password</mat-label>
+            <mat-icon matIconPrefix fontIcon="lock" aria-hidden="true" />
             <input
               matInput
               [type]="hidePassword() ? 'password' : 'text'"
@@ -45,9 +61,10 @@
               matSuffix
               type="button"
               [attr.aria-label]="hidePassword() ? 'Show password' : 'Hide password'"
+              [attr.aria-pressed]="!hidePassword()"
               (click)="hidePassword.set(!hidePassword())"
             >
-              <mat-icon>{{ hidePassword() ? 'visibility' : 'visibility_off' }}</mat-icon>
+              <mat-icon [fontIcon]="hidePassword() ? 'visibility' : 'visibility_off'" />
             </button>
             @if (credentialsForm.controls.password.hasError('required')) {
               <mat-error>Password is required.</mat-error>
@@ -56,13 +73,12 @@
 
           <button
             mat-flat-button
-            color="primary"
             type="submit"
             class="submit-button"
             [disabled]="submitDisabled()"
           >
             @if (loading()) {
-              <mat-progress-spinner diameter="20" mode="indeterminate" />
+              <mat-progress-spinner diameter="20" mode="indeterminate" aria-label="Signing in" />
             } @else {
               Sign in
             }
@@ -72,8 +88,10 @@
         <form [formGroup]="mfaForm" (ngSubmit)="submitMfaCode()" novalidate>
           <mat-form-field appearance="outline">
             <mat-label>Authentication code</mat-label>
+            <mat-icon matIconPrefix fontIcon="pin" aria-hidden="true" />
             <input
               matInput
+              class="code-input"
               inputmode="numeric"
               autocomplete="one-time-code"
               formControlName="code"
@@ -90,19 +108,23 @@
 
           <button
             mat-flat-button
-            color="primary"
             type="submit"
             class="submit-button"
             [disabled]="mfaSubmitDisabled()"
           >
             @if (loading()) {
-              <mat-progress-spinner diameter="20" mode="indeterminate" />
+              <mat-progress-spinner diameter="20" mode="indeterminate" aria-label="Verifying" />
             } @else {
               Verify
             }
           </button>
         </form>
       }
-    </mat-card-content>
-  </mat-card>
-</div>
+    </section>
+
+    <p class="login-footnote">
+      <mat-icon fontIcon="shield_lock" aria-hidden="true" />
+      Staff access only
+    </p>
+  </div>
+</main>

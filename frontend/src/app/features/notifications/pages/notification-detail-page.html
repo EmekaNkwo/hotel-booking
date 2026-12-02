@@ -1,41 +1,85 @@
-<div class="detail-page">
+<div class="page">
   @if (store.detailLoading() && !store.current()) {
-    <p>Loading…</p>
+    <app-page-header title="Notification job" backLink="/notifications" backLabel="Back to notifications" />
+    <app-skeleton variant="cards" [rows]="1" label="notification job" />
   } @else if (store.current(); as job) {
-    <div class="page-header">
-      <h1>Job {{ job.id }}</h1>
-      <app-notification-status-badge [status]="job.status" />
-    </div>
-
-    <dl class="facts">
-      <dt>Type</dt>
-      <dd>{{ job.notification_type }}</dd>
-      <dt>Channel</dt>
-      <dd>{{ job.channel }}</dd>
-      <dt>Recipient</dt>
-      <dd>
-        @if (job.recipient_guest_id) {
-          <a [routerLink]="['/guests', job.recipient_guest_id]">Guest {{ job.recipient_guest_id }}</a>
-        } @else {
-          —
-        }
-      </dd>
-      <dt>Retry count</dt>
-      <dd>{{ job.retry_count }}</dd>
-      <dt>Created</dt>
-      <dd>{{ job.created_at }}</dd>
-    </dl>
+    <app-page-header
+      [title]="'Job ' + job.id"
+      [context]="job.notification_type + ' · ' + job.channel"
+      backLink="/notifications"
+      backLabel="Back to notifications"
+    >
+      <app-notification-status-badge titleExtra [status]="job.status" size="lg" />
+    </app-page-header>
 
     @if (job.status === 'failed' || job.status === 'dead_lettered') {
-      <div class="failure-box" [class.dead-lettered]="job.status === 'dead_lettered'">
-        <h2>{{ job.status === 'dead_lettered' ? 'Dead-lettered' : 'Failed' }}</h2>
-        <p>{{ job.last_error || 'No error message recorded.' }}</p>
-      </div>
+      <section
+        class="failure-box"
+        [class.dead-lettered]="job.status === 'dead_lettered'"
+        aria-labelledby="failure-heading"
+      >
+        <app-icon-well
+          [icon]="job.status === 'dead_lettered' ? 'report' : 'sync_problem'"
+          [tone]="job.status === 'dead_lettered' ? 'danger' : 'warning'"
+          size="md"
+        />
+        <div class="failure-body">
+          <h2 id="failure-heading">{{ job.status === 'dead_lettered' ? 'Dead-lettered' : 'Failed' }}</h2>
+          <p class="mono">{{ job.last_error || 'No error message recorded.' }}</p>
+          <p class="failure-meta tabular">{{ job.retry_count }} {{ job.retry_count === 1 ? 'retry' : 'retries' }} recorded</p>
+        </div>
+      </section>
     }
 
-    <h2>Context</h2>
-    <pre class="snapshot">{{ job.context | json }}</pre>
+    <div class="detail-layout">
+      <section class="card" aria-labelledby="context-heading">
+        <div class="card-header">
+          <h2 id="context-heading">Context</h2>
+          <span class="text-muted">As captured on the job</span>
+        </div>
+        <div class="card-body">
+          @if (contextFacts(job).length > 0) {
+            <dl class="facts">
+              @for (fact of contextFacts(job); track fact.key) {
+                <dt>{{ fact.key }}</dt>
+                <dd>{{ fact.value }}</dd>
+              }
+            </dl>
+          }
+          @if (contextNested(job) || contextFacts(job).length === 0) {
+            <pre class="snapshot">{{ job.context | json }}</pre>
+          }
+        </div>
+      </section>
+
+      <aside class="card" aria-labelledby="delivery-heading">
+        <div class="card-header"><h2 id="delivery-heading">Delivery</h2></div>
+        <div class="card-body">
+          <dl class="facts facts--compact">
+            <dt>Status</dt>
+            <dd><app-notification-status-badge [status]="job.status" /></dd>
+            <dt>Type</dt>
+            <dd class="mono">{{ job.notification_type }}</dd>
+            <dt>Channel</dt>
+            <dd>{{ job.channel }}</dd>
+            <dt>Recipient</dt>
+            <dd>
+              @if (job.recipient_guest_id) {
+                <a [routerLink]="['/guests', job.recipient_guest_id]">Guest {{ job.recipient_guest_id }}</a>
+              } @else {
+                —
+              }
+            </dd>
+            <dt>Retry count</dt>
+            <dd>{{ job.retry_count }}</dd>
+            <dt>Created</dt>
+            <dd>{{ job.created_at | date: 'medium' }}</dd>
+          </dl>
+        </div>
+      </aside>
+    </div>
   } @else if (store.detailError(); as error) {
-    <p class="form-error" role="alert">{{ error.message }}</p>
+    <app-page-header title="Notification job" backLink="/notifications" backLabel="Back to notifications" />
+    <app-alert [message]="error.message" />
   }
 </div>

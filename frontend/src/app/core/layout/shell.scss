@@ -2,56 +2,179 @@
   display: flex;
   flex-direction: column;
   height: 100vh;
+  height: 100dvh;
 }
 
 .topbar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: var(--app-space-4);
   flex: 0 0 auto;
+  height: var(--app-topbar-height);
+  padding: 0 var(--app-space-4) 0 var(--app-space-5);
+  background: var(--app-surface);
+  border-bottom: 1px solid var(--app-border);
+  // Lets narrow viewports shrink children instead of widening <body> (A7).
+  min-width: 0;
+
+  @media (max-width: 599px) {
+    gap: var(--app-space-2);
+    padding: 0 var(--app-space-2);
+  }
 }
 
 .brand {
-  font-weight: 500;
-  font-size: 1rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  // Lets the toolbar shrink this instead of forcing the whole page wider —
-  // found via real 375px viewport testing, where the un-truncated brand
-  // text plus the tenant select pushed `<body>` itself into horizontal
-  // overflow (a flex item's default min-width is its content size, not 0).
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--app-text);
+  min-width: 0;
+  flex: none;
+  border-radius: var(--app-radius-sm);
+}
+
+.tenant-switcher {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  height: 44px;
+  padding: 0 var(--app-space-3);
+  margin-left: var(--app-space-2);
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-sm);
+  background: var(--app-surface-muted);
+  min-width: 0;
+  transition: border-color var(--app-duration) var(--app-ease);
+
+  &:hover,
+  &:focus-within {
+    border-color: var(--app-primary);
+  }
+
+  @media (max-width: 599px) {
+    margin-left: 0;
+    padding: 0 var(--app-space-2);
+    flex: 1 1 auto;
+  }
+}
+
+.tenant-icon {
+  color: var(--app-primary);
+  flex: none;
+
+  @media (max-width: 599px) {
+    display: none;
+  }
+}
+
+.tenant-field {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
 }
 
-.spacer {
-  flex: 1 1 auto;
+.tenant-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--app-text-muted);
+  line-height: 1.2;
 }
 
 .tenant-select {
   width: 220px;
-  color: inherit;
-  flex-shrink: 0;
-
-  ::ng-deep .mat-mdc-select-value,
-  ::ng-deep .mat-mdc-select-arrow {
-    color: inherit;
-  }
+  font-weight: 600;
+  color: var(--app-text);
 
   @media (max-width: 599px) {
-    width: 130px;
+    width: 100%;
+    min-width: 0;
   }
 }
 
 .tenant-role {
-  color: var(--mat-sys-on-surface-variant);
+  color: var(--app-text-secondary);
   font-size: 0.85em;
 }
 
-.user-email {
-  opacity: 0.7;
-  font-size: 0.85rem;
+.spacer {
+  flex: 1 1 auto;
+
+  @media (max-width: 599px) {
+    display: none;
+  }
+}
+
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2);
+  height: 44px;
+  padding: 0 var(--app-space-2) 0 4px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--app-radius-pill);
+  background: var(--app-surface);
+  color: var(--app-text);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+  min-width: 0;
+  flex: none;
+  transition: border-color var(--app-duration) var(--app-ease);
+
+  &:hover {
+    border-color: var(--app-primary);
+  }
+
+  mat-icon {
+    color: var(--app-text-secondary);
+  }
+}
+
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--app-primary-tint);
+  color: var(--app-primary);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.user-email-inline {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (max-width: 899px) {
+    display: none;
+  }
+}
+
+.menu-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  height: auto;
+  min-height: 56px;
+  opacity: 1 !important;
   pointer-events: none;
+}
+
+.menu-identity-label {
+  font-size: 0.75rem;
+  color: var(--app-text-muted);
+}
+
+.user-email {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--app-text);
 }
 
 .body {
@@ -60,28 +183,60 @@
 }
 
 .sidebar {
-  width: 240px;
+  width: var(--app-sidebar-width);
+  border-right: 1px solid var(--app-border);
 }
 
-.active-link {
-  background-color: var(--mat-sys-secondary-container);
+.nav {
+  padding: var(--app-space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  a[mat-list-item] {
+    border-radius: var(--app-radius-sm);
+    font-weight: 500;
+  }
+
+  .active-link {
+    position: relative;
+
+    .mat-icon,
+    [matListItemTitle] {
+      color: var(--app-primary) !important;
+    }
+
+    [matListItemTitle] {
+      font-weight: 600;
+    }
+
+    &::before {
+      content: '';
+      position: absolute;
+      left: -12px;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--app-primary);
+    }
+  }
 }
 
 .content {
-  padding: 1.5rem;
-}
+  padding: var(--app-space-6) var(--app-space-8);
 
-.tenant-gate {
-  max-width: 40ch;
-
-  h2 {
-    font: var(--mat-sys-title-medium);
-    margin: 0 0 0.5rem;
+  @media (max-width: 1023px) {
+    padding: var(--app-space-5);
   }
 
-  p {
-    font: var(--mat-sys-body-medium);
-    color: var(--mat-sys-on-surface-variant);
-    margin: 0;
+  @media (max-width: 599px) {
+    padding: var(--app-space-4);
   }
 }
+
+main {
+  display: block;
+  outline: none;
+}
+

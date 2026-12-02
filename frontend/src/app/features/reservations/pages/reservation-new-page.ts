@@ -1,11 +1,16 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 
 import { ReservationStore } from '../store/reservation.store';
 import { GuestSearch } from '../../guests/components/guest-search';
 import { GuestProfile } from '../../guests/models/guest.model';
 import { generateIdempotencyKey } from '../../../shared/utils/idempotency-key';
+import { Alert } from '../../../shared/ui/alert/alert';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { PageHeader } from '../../../shared/ui/page-header/page-header';
 
 interface IncomingSelection {
   property_id: number;
@@ -36,7 +41,16 @@ function isIncomingSelection(value: unknown): value is IncomingSelection {
  * identification + submitting `POST /api/reservations/`. */
 @Component({
   selector: 'app-reservation-new-page',
-  imports: [RouterLink, MatButtonModule, GuestSearch],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    GuestSearch,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    Alert,
+    EmptyState,
+    PageHeader,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reservation-new-page.html',
   styleUrl: './reservation-new-page.scss',

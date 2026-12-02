@@ -58,7 +58,9 @@ describe('ReservationDetailPage', () => {
     store.current.set(RESERVATION);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('REF7');
-    expect(fixture.nativeElement.textContent).toContain('held');
+    // The status chip renders the backend value verbatim on `data-status`
+    // (its visible label is the presentation mapping's "Held").
+    expect(fixture.nativeElement.querySelector('app-status-chip').getAttribute('data-status')).toBe('held');
   });
 
   it('requestPayment() delegates to the store for the current reservation', async () => {

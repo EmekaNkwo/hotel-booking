@@ -56,7 +56,9 @@ describe('BookingDetailPage', () => {
     store.current.set(BOOKING);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('BR7');
-    expect(fixture.nativeElement.textContent).toContain('pending_payment');
+    // The status chip carries the backend value verbatim on `data-status`
+    // (its visible label is the presentation mapping's "Pending payment").
+    expect(fixture.nativeElement.querySelector('app-status-chip').getAttribute('data-status')).toBe('pending_payment');
   });
 
   it('renders the guest SNAPSHOT, distinct from any current guest profile', () => {

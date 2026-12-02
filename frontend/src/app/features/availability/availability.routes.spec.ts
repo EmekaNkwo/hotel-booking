@@ -21,9 +21,12 @@ describe('availability.routes', () => {
     vi.spyOn(TestBed.inject(AvailabilityStore), 'loadReferenceData').mockResolvedValue();
   });
 
+  // The first navigation cold-imports the whole lazy feature chunk (page,
+  // datepicker, search bar); under a parallel full-suite run that module
+  // transform alone can exceed Vitest's 5s default, so allow more time.
   it('"" resolves to the availability search page', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/');
     expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toContain('Availability');
-  });
+  }, 15_000);
 });

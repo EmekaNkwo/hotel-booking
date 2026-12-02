@@ -6,10 +6,17 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTableModule } from '@angular/material/table';
+import { MatIconModule } from '@angular/material/icon';
 
 import { GuestStore } from '../store/guest.store';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { Alert } from '../../../shared/ui/alert/alert';
+import { PageHeader } from '../../../shared/ui/page-header/page-header';
+import { SearchBar, SearchSegment } from '../../../shared/ui/search-bar/search-bar';
+import { Skeleton } from '../../../shared/ui/skeleton/skeleton';
+import { StatusChip } from '../../../shared/ui/status/status-chip';
+import { guestInitials } from '../models/guest-initials';
 
 /** `/guests` — search (the actual `?q=` contract `GuestListView` supports,
  * apps/guests/api, A0) plus a minimal create form. No arbitrary client-side
@@ -26,6 +33,13 @@ import { Pagination } from '../../../shared/ui/pagination/pagination';
     MatTableModule,
     EmptyState,
     Pagination,
+    MatIconModule,
+    Alert,
+    PageHeader,
+    SearchBar,
+    SearchSegment,
+    Skeleton,
+    StatusChip,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './guest-list-page.html',
@@ -35,6 +49,7 @@ export class GuestListPage implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly router = inject(Router);
   protected readonly store = inject(GuestStore);
+  protected readonly initialsOf = guestInitials;
 
   protected readonly columns = ['name', 'primary_email', 'primary_phone', 'status', 'actions'];
   protected readonly showCreateForm = signal(false);
