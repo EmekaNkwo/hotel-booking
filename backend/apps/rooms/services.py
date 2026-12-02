@@ -78,7 +78,9 @@ class RoomService:
             try:
                 property_obj = Property.objects.get(id=property_id, tenant=tenant)
             except Property.DoesNotExist:
-                raise ValidationError(f"Property {property_id} not found or access denied")
+                raise ValidationError(
+                    f"Property {property_id} not found or access denied"
+                ) from None
 
             # Validate RoomType exists, is active, and belongs to tenant
             try:
@@ -88,7 +90,9 @@ class RoomService:
                     status=RoomType.Status.ACTIVE
                 )
             except RoomType.DoesNotExist:
-                raise ValidationError(f"RoomType {room_type_id} not found, inactive, or access denied")
+                raise ValidationError(
+                    f"RoomType {room_type_id} not found, inactive, or access denied"
+                ) from None
 
             # Validate Building if provided
             building_obj = None
@@ -96,7 +100,9 @@ class RoomService:
                 try:
                     building_obj = Building.objects.get(id=building_id, tenant=tenant)
                 except Building.DoesNotExist:
-                    raise ValidationError(f"Building {building_id} not found or access denied")
+                    raise ValidationError(
+                        f"Building {building_id} not found or access denied"
+                    ) from None
 
             # Validate Floor if provided
             floor_obj = None
@@ -104,7 +110,7 @@ class RoomService:
                 try:
                     floor_obj = Floor.objects.get(id=floor_id, tenant=tenant)
                 except Floor.DoesNotExist:
-                    raise ValidationError(f"Floor {floor_id} not found or access denied")
+                    raise ValidationError(f"Floor {floor_id} not found or access denied") from None
 
             # Create the Room
             room = Room.objects.create(
@@ -129,7 +135,7 @@ class RoomService:
         try:
             room = Room.objects.get(id=room_id, tenant=require_current_tenant())
         except Room.DoesNotExist:
-            raise ValidationError(f"Room {room_id} not found or access denied")
+            raise ValidationError(f"Room {room_id} not found or access denied") from None
 
         # Prevent direct operational state changes
         if 'operational_state' in kwargs:
@@ -155,9 +161,13 @@ class RoomService:
                 building_id = kwargs.pop('building_id')
                 if building_id is not None:
                     try:
-                        room.building = Building.objects.get(id=building_id, tenant=require_current_tenant())
+                        room.building = Building.objects.get(
+                            id=building_id, tenant=require_current_tenant()
+                        )
                     except Building.DoesNotExist:
-                        raise ValidationError(f"Building {building_id} not found or access denied")
+                        raise ValidationError(
+                            f"Building {building_id} not found or access denied"
+                        ) from None
                 else:
                     room.building = None
 
@@ -167,7 +177,9 @@ class RoomService:
                     try:
                         room.floor = Floor.objects.get(id=floor_id, tenant=require_current_tenant())
                     except Floor.DoesNotExist:
-                        raise ValidationError(f"Floor {floor_id} not found or access denied")
+                        raise ValidationError(
+                            f"Floor {floor_id} not found or access denied"
+                        ) from None
                 else:
                     room.floor = None
 
@@ -187,7 +199,7 @@ class RoomService:
         try:
             room_type_obj = RoomType.objects.get(id=room_type_id, tenant=tenant)
         except RoomType.DoesNotExist:
-            raise ValidationError(f"RoomType {room_type_id} not found or access denied")
+            raise ValidationError(f"RoomType {room_type_id} not found or access denied") from None
 
         if room_type_obj.status == RoomType.Status.RETIRED:
             # Already retired, nothing to do
@@ -219,7 +231,7 @@ class RoomService:
             # Verify room exists and tenant has access
             room = Room.objects.get(id=room_id, tenant=require_current_tenant())
         except Room.DoesNotExist:
-            raise ValidationError(f"Room {room_id} not found or access denied")
+            raise ValidationError(f"Room {room_id} not found or access denied") from None
 
         # Return RoomStateEvent history ordered chronologically
         return RoomStateEvent.objects.filter(

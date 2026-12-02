@@ -4,8 +4,8 @@ Tenant-scoped property catalog: Property, PropertyGroup, Building, Floor, Facili
 No PostGIS in M3 — uses latitude/longitude with basic B-tree index (not true proximity search).
 """
 
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.core.validators import MinValueValidator, MaxValueValidator
 
 from apps.shared.models.mixins import EntityMixin
 from apps.shared.tenancy import TenantScopedManager

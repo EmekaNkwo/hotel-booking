@@ -6,8 +6,6 @@ WITHOUT a tenant context, showing the user "what tenants do I belong to?"
 
 import pytest
 
-from tests.api.helpers import login as _login
-
 
 class TestTenantList:
     @pytest.mark.django_db

@@ -1,7 +1,6 @@
 """Property model tests (M3)."""
 
 import pytest
-from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.utils import IntegrityError
 
@@ -20,7 +19,7 @@ class TestPropertyGroup:
     def test_property_group_unique_per_tenant(self, tenant):
         """Unique constraint: (tenant, name)."""
         PropertyGroup.objects.create(tenant=tenant, name="Group1")
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             PropertyGroup.objects.create(tenant=tenant, name="Group1")
 
 
@@ -56,7 +55,7 @@ class TestProperty:
             check_in_time="14:00:00",
             check_out_time="12:00:00",
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             Property.objects.create(
                 tenant=tenant,
                 code="HOTEL001",
@@ -153,7 +152,7 @@ class TestBuilding:
             code="BLDG-A",
             name="Building A",
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             Building.objects.create(
                 tenant=tenant,
                 property=property,
@@ -177,7 +176,7 @@ class TestFloor:
     def test_floor_unique_name_per_building(self, tenant, building):
         """Unique constraint: (building, name)."""
         Floor.objects.create(tenant=tenant, building=building, name="1")
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             Floor.objects.create(tenant=tenant, building=building, name="1")
 
 
@@ -202,7 +201,7 @@ class TestFacility:
             facility_type="restaurant",
             name="Main Dining",
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             Facility.objects.create(
                 tenant=tenant,
                 property=property,
@@ -235,7 +234,7 @@ class TestMediaAsset:
             object_key="photos/hotel001/exterior.jpg",
             kind=MediaAsset.Kind.PHOTO,
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             MediaAsset.objects.create(
                 tenant=tenant,
                 property=property,

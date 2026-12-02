@@ -186,7 +186,10 @@ class TestConcurrentExpireVsConvertRace:
         def _convert() -> None:
             try:
                 barrier.wait(timeout=10)
-                results["convert"] = (ReservationService.convert(reservation.id, tenant_id=reservation.tenant_id), None)
+                converted = ReservationService.convert(
+                    reservation.id, tenant_id=reservation.tenant_id
+                )
+                results["convert"] = (converted, None)
             except Exception as exc:  # noqa: BLE001
                 results["convert"] = (None, exc)
             finally:

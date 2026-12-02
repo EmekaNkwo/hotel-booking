@@ -290,7 +290,9 @@ class TestHousekeepingVsAllocationRace:
             idempotency_key="race3b-reserve",
             guest_email="second@example.com",
         )
-        ReservationService.request_payment(second_reservation.id, tenant_id=second_reservation.tenant_id)
+        ReservationService.request_payment(
+            second_reservation.id, tenant_id=second_reservation.tenant_id
+        )
         second_booking = BookingService.confirm(
             tenant_id=tenant.id,
             reservation_id=second_reservation.id,

@@ -14,7 +14,6 @@ The context is designed to be:
 import contextvars
 import threading
 
-
 # Thread-local storage for the workflow context
 _workflow_context = threading.local()
 

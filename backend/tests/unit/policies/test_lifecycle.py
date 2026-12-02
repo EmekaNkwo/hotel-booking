@@ -1,9 +1,10 @@
 """Policy lifecycle tests (M4)."""
-import pytest
 from datetime import date
 
+import pytest
+
 from apps.policies.models import Policy, PolicyType, Status
-from apps.policies.services import PolicyService, InvalidStateTransition, NoPolicyFound
+from apps.policies.services import InvalidStateTransition, NoPolicyFound, PolicyService
 
 
 @pytest.mark.django_db

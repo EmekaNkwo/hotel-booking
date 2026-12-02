@@ -21,12 +21,13 @@ from apps.accounts.models import (
 )
 from apps.tenants.models import Tenant
 from apps.tenants.services import TenantService
-
 from tests.api.helpers import (
     enroll_verified_device,
     equip_owner_with_mfa,
-    login as _login,
     login_mfa,
+)
+from tests.api.helpers import (
+    login as _login,
 )
 
 OWNER_EMAIL = "owner@acme.example"

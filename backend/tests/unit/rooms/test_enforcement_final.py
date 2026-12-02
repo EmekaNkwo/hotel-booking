@@ -15,6 +15,7 @@ from django.db import transaction
 
 from apps.rooms.models import Room, RoomStateEvent
 from apps.rooms.services import RoomStateMachine
+from apps.shared.exceptions import TransitionNotAllowed
 from apps.shared.models import AuditLog, OutboxEvent
 
 
@@ -159,7 +160,7 @@ class TestSingleEntryPointEnforcement:
         )
 
         # Try an invalid transition
-        with pytest.raises(Exception):  # django-fsm raises TransitionNotAllowed
+        with pytest.raises(TransitionNotAllowed):
             RoomStateMachine.apply(room, "checkout", actor=None, reason="Invalid")
 
         # State should not have changed

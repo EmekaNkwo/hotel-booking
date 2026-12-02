@@ -34,7 +34,7 @@ class TestRoomType:
             status=RoomType.Status.ACTIVE,
             max_occupancy=2,
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             RoomType.objects.create(
                 tenant=tenant,
                 code="STD-KING",  # Duplicate
@@ -79,7 +79,7 @@ class TestRoom:
             room_type=room_type,
             code="101",
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             Room.objects.create(
                 tenant=tenant,
                 property=property,
@@ -197,7 +197,7 @@ class TestRoomConnection:
             room_b=room_b,
             connection_type="adjoining",
         )
-        with pytest.raises(Exception):  # UniqueConstraint violation
+        with pytest.raises(IntegrityError):  # UniqueConstraint violation
             RoomConnection.objects.create(
                 tenant=tenant,
                 room_a=room_a,

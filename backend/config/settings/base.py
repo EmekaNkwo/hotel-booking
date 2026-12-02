@@ -58,7 +58,7 @@ LOCAL_APPS = [
     "apps.pricing",    # Pricing: rate plans, overrides, modifiers, PriceBreakdown (M6)
     "apps.availability",  # Availability + Inventory: the anti-oversell core (M7, DDS D2)
     "apps.reservations",  # Reservation Engine: quote -> hold -> convert/expire (M8)
-    "apps.bookings",  # Booking: the committed agreement, confirmed from a converted Reservation (M9)
+    "apps.bookings",  # Booking: the committed agreement, from a converted Reservation (M9)
     "apps.allocation",  # Allocation: deterministic physical Room assignment at check-in (M11)
     "apps.housekeeping",  # Housekeeping: clean -> inspect loop after checkout (M12)
     "apps.notifications",  # Notifications: event-driven delivery via the outbox (M13)

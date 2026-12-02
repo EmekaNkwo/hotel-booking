@@ -79,7 +79,7 @@ class TestEnforcementMechanisms:
     @pytest.mark.django_db
     def test_workflow_runner_marker_approach(self, tenant, property, room_type):
         """Test using a marker to track proper workflow execution."""
-        room = Room.objects.create(
+        Room.objects.create(
             tenant=tenant,
             property=property,
             room_type=room_type,
@@ -96,7 +96,7 @@ class TestEnforcementMechanisms:
     @pytest.mark.django_db
     def test_internal_method_approach(self, tenant, property, room_type):
         """Test making transition methods truly internal."""
-        room = Room.objects.create(
+        Room.objects.create(
             tenant=tenant,
             property=property,
             room_type=room_type,
